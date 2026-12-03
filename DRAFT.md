@@ -56,6 +56,9 @@ Everything else in this document is optional and disabled by default.
 - Hydra build server, enabling `nix-serve-ng` when a cache is not already
   present.
 - `nix-cache-discovery` for a home LAN.
+- `nix-connect` for LAN device management and pairing. This is the planned
+  default-on exception to the optional-service rule when the template is
+  implemented.
 - ARR stack with Jellyfin and Jellyseerr.
 - NFS shares with a generated Ojuny patch that enables them on a user's device.
 - ownCloud Infinite Scale for cloud storage.
