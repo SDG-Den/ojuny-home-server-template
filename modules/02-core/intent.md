@@ -10,5 +10,7 @@ in this directory:
 
 05 nixconnect is the configuration page for nixconnect, on by default.
 
+06-theme.nix contains theme configuration, home server's default theme is nord. 
+
 
 
