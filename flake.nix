@@ -5,6 +5,21 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
+
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-web-gui = {
+      url = "github:ojuny-project/nix-web-gui";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-connect = {
+      url = "github:ojuny-project/nix-connect";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
