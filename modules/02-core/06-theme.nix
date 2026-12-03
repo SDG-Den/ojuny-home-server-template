@@ -7,7 +7,7 @@
   category = "02-Core";
 */
 
-{ inputs, ... }:
+{ self, inputs, ... }:
 
 {
   flake.modules.nixos.system-theme =
@@ -21,24 +21,10 @@
         if lib.hasPrefix "#" value then value else "#" + value;
     in
     {
-      imports = [ inputs.stylix.nixosModules.stylix ];
-
-      options.ojuny.style = {
-        palette = lib.mkOption {
-          type = lib.types.str;
-          default = "nord";
-          description = "Base16 scheme name from pkgs.base16-schemes.";
-        };
-
-        polarity = lib.mkOption {
-          type = lib.types.enum [
-            "dark"
-            "light"
-          ];
-          default = "dark";
-          description = "Theme polarity.";
-        };
-      };
+      imports = [
+        inputs.stylix.nixosModules.stylix
+        self.modules.nixos.system-theme-backend
+      ];
 
       config = {
         # @option widget = "dropdown"; label = "Palette"; group = "Theme"; choices = [ "nord" "everforest-dark-hard" "catppuccin-mocha" "gruvbox-dark-hard" "solarized-dark" ];

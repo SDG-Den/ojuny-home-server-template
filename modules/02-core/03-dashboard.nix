@@ -11,35 +11,9 @@
 
 {
   flake.modules.nixos.system-dashboard =
-    { config, lib, ... }:
+    { config, ... }:
     {
       imports = [ self.modules.nixos.system-dashboard-backend ];
-
-      options.ojuny.dashboard = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Run the Homepage dashboard.";
-        };
-
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 8082;
-          description = "Dashboard port.";
-        };
-
-        title = lib.mkOption {
-          type = lib.types.str;
-          default = "Ojuny Home Server";
-          description = "Dashboard title.";
-        };
-
-        openFirewall = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Open the dashboard port in the firewall.";
-        };
-      };
 
       config = {
         # @option widget = "switch"; label = "Dashboard"; group = "Dashboard";

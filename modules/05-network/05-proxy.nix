@@ -11,29 +11,9 @@
 
 {
   flake.modules.nixos.system-proxy =
-    { config, lib, ... }:
+    { config, ... }:
     {
       imports = [ self.modules.nixos.system-proxy-backend ];
-
-      options.ojuny.proxy = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Run Caddy and generate virtual hosts for enabled services.";
-        };
-
-        domain = lib.mkOption {
-          type = lib.types.str;
-          default = "lan";
-          description = "Domain used for generated virtual hosts.";
-        };
-
-        openFirewall = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Open HTTP and HTTPS in the firewall.";
-        };
-      };
 
       config = {
         # @option widget = "switch"; label = "Enable reverse proxy"; group = "Proxy";

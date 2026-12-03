@@ -7,17 +7,13 @@
   category = "01-Users";
 */
 
-{ ... }:
+{ self, ... }:
 
 {
   flake.modules.nixos.users =
-    { config, lib, pkgs, ... }:
+    { config, pkgs, ... }:
     {
-      options.ojuny.primaryUser = lib.mkOption {
-        type = lib.types.str;
-        default = "user";
-        description = "Primary interactive account. This account owns the installed flake and signs in to the panel.";
-      };
+      imports = [ self.modules.nixos.users-backend ];
 
       config = {
         # @option widget = "users"; label = "Accounts"; description = "System accounts and SSH keys.";
@@ -28,7 +24,7 @@
             description = "Primary account";
             extraGroups = [ "wheel" ];
             hashedPassword = "!";
-            openssh.authorizedKeys.keys = [ ];
+            openssh.authorizedKeys.keys = [ "# replace with your SSH public key" ];
             shell = pkgs.bash;
           };
         };

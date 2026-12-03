@@ -20,6 +20,11 @@
       url = "github:ojuny-project/nix-connect";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    nix-cache-discovery = {
+      url = "github:ojuny-project/nix-cache-discovery";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

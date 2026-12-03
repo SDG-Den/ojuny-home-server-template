@@ -27,6 +27,11 @@ REQUIRED_FILES = (
     "scripts/flake_structure.py",
 )
 
+FORBIDDEN_KEY_MARKERS = (
+    "ojuny-test-temporary",
+    "AAAAC3NzaC1lZDI1NTE5AAAAIA4aHtgEXDU+Hoy3jBzEx42C1stuRo2Rv2jLX4Vc6M9Z",
+)
+
 
 def fail(message):
     print("invalid template: " + message, file=sys.stderr)
@@ -64,6 +69,15 @@ def main():
     for name in REQUIRED_FILES:
         if not (root / name).is_file():
             return fail("missing " + name)
+
+    for path in root.rglob("*.nix"):
+        if any(part in { ".git", "result" } for part in path.parts):
+            continue
+        text = path.read_text(encoding="utf-8")
+        for marker in FORBIDDEN_KEY_MARKERS:
+            if marker in text:
+                relative = path.relative_to(root)
+                return fail("temporary SSH test key found in " + str(relative))
 
     found = {
         name: flake_structure.find_modules(root, name) for name in REQUIRED_MODULES

@@ -7,37 +7,13 @@
   category = "05-Network";
 */
 
-{ ... }:
+{ self, ... }:
 
 {
   flake.modules.nixos.system-firewall =
-    { config, lib, ... }:
+    { config, ... }:
     {
-      options.ojuny.firewall = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable the NixOS firewall.";
-        };
-
-        trustedInterfaces = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Interfaces that bypass the firewall.";
-        };
-
-        extraTCPPorts = lib.mkOption {
-          type = lib.types.listOf lib.types.port;
-          default = [ ];
-          description = "Additional TCP ports to open.";
-        };
-
-        extraUDPPorts = lib.mkOption {
-          type = lib.types.listOf lib.types.port;
-          default = [ ];
-          description = "Additional UDP ports to open.";
-        };
-      };
+      imports = [ self.modules.nixos.system-firewall-backend ];
 
       config = {
         # @option widget = "switch"; label = "Firewall"; group = "Firewall";

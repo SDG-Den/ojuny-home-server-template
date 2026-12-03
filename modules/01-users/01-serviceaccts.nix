@@ -7,33 +7,13 @@
   category = "01-Users";
 */
 
-{ ... }:
+{ self, ... }:
 
 {
   flake.modules.nixos.users-service-accounts =
     { config, lib, pkgs, ... }:
     {
-      options.ojuny.serviceAccounts = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options = {
-              description = lib.mkOption {
-                type = lib.types.str;
-                default = "";
-                description = "Account description.";
-              };
-
-              home = lib.mkOption {
-                type = lib.types.str;
-                default = "";
-                description = "Home directory. Empty uses /var/lib/<name>.";
-              };
-            };
-          }
-        );
-        default = { };
-        description = "Service accounts. They are system users with no login shell.";
-      };
+      imports = [ self.modules.nixos.users-service-accounts-backend ];
 
       config = {
         # @option widget = "table-attrset"; label = "Service accounts"; columns = [ "description" "home" ]; group = "Accounts"; description = "Key each row by the service account name.";

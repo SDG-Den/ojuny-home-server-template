@@ -127,6 +127,7 @@ fi
 $shell_line
         };
       };
+      ojuny.primaryUser = "$username";
 $hm_block
     };
 

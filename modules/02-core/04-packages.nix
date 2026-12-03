@@ -7,17 +7,13 @@
   category = "02-Core";
 */
 
-{ ... }:
+{ self, ... }:
 
 {
   flake.modules.nixos.system-packages =
-    { config, lib, pkgs, ... }:
+    { config, pkgs, ... }:
     {
-      options.ojuny.packages.extra = lib.mkOption {
-        type = lib.types.listOf lib.types.package;
-        default = [ ];
-        description = "Additional system packages.";
-      };
+      imports = [ self.modules.nixos.system-packages-backend ];
 
       config = {
         # @option widget = "packages"; label = "Extra packages"; group = "Packages";

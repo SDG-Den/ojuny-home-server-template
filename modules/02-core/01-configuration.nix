@@ -7,23 +7,16 @@
   category = "02-Core";
 */
 
-{ ... }:
+{ self, ... }:
 
 {
   flake.modules.nixos.system-configuration =
-    { config, lib, ... }:
+    { config, ... }:
     {
-      options.ojuny.repoPath = lib.mkOption {
-        type = lib.types.str;
-        default = "repos/nix-flake";
-        description = "Path to the installed flake, relative to the primary user's home or absolute.";
-      };
-
-      options.ojuny.patches = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Automatically import patch- modules placed in the repository.";
-      };
+      imports = [
+        self.modules.nixos.system-configuration-backend
+        self.modules.nixos.patches
+      ];
 
       config = {
         # @option widget = "text"; label = "Hostname"; group = "Identity";

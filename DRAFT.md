@@ -1,7 +1,7 @@
 # DRAFT - ojuny-home-server-template
 
-Status: draft scope. Nothing is built. This file describes what the repository
-is supposed to contain, not what it contains today.
+Status: historical scope draft. The repository is implemented; see `README.md`
+and `docs/` for the current shape and operating instructions.
 
 ## Purpose
 

@@ -194,6 +194,26 @@
     "nix-cache-discovery": {
       "inputs": {
         "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796142496,
+        "narHash": "sha256-GeQC4enSOJpUp8pLxOILbH/Dd4ErDc0ivOxYzHCOyH0=",
+        "owner": "ojuny-project",
+        "repo": "nix-cache-discovery",
+        "rev": "4e7f93696f2ef4d67e45d95de1e6b40eca17378f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ojuny-project",
+        "repo": "nix-cache-discovery",
+        "type": "github"
+      }
+    },
+    "nix-cache-discovery_2": {
+      "inputs": {
+        "nixpkgs": [
           "nix-connect",
           "nixpkgs"
         ]
@@ -214,7 +234,7 @@
     },
     "nix-connect": {
       "inputs": {
-        "nix-cache-discovery": "nix-cache-discovery",
+        "nix-cache-discovery": "nix-cache-discovery_2",
         "nixpkgs": [
           "nixpkgs"
         ]
@@ -314,6 +334,7 @@
       "inputs": {
         "flake-parts": "flake-parts",
         "import-tree": "import-tree",
+        "nix-cache-discovery": "nix-cache-discovery",
         "nix-connect": "nix-connect",
         "nix-web-gui": "nix-web-gui",
         "nixpkgs": "nixpkgs",

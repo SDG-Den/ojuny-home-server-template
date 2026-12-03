@@ -1,4 +1,44 @@
-{ ... }:
+/*
+  @menu
+  displayname = "Pi-hole";
+  icon = "network-server-symbolic";
+  order = 30;
+  description = "Internal ad-blocking DNS. dnsmasq stays the LAN DNS server and forwards to Pi-hole when enabled. The web password is generated when missing; rotate it with ojuny-pihole-rotate-password.";
+  category = "03-Services";
+*/
+
+{ self, ... }:
 
 {
+  flake.modules.nixos.system-pihole =
+    { config, ... }:
+    {
+      imports = [ self.modules.nixos.system-pihole-backend ];
+
+      config = {
+        # @option widget = "switch"; label = "Enable Pi-hole"; group = "Pi-hole";
+        ojuny.pihole.enable = false;
+
+        # @option widget = "text"; label = "Image"; group = "Pi-hole"; advanced = true;
+        ojuny.pihole.image = "pihole/pihole:latest";
+
+        # @option widget = "spin"; label = "Internal DNS port"; group = "Pi-hole"; min = 1; max = 65535; advanced = true;
+        ojuny.pihole.dnsPort = 5335;
+
+        # @option widget = "spin"; label = "Web port"; group = "Pi-hole"; min = 1; max = 65535;
+        ojuny.pihole.webPort = 8081;
+
+        # @option widget = "dropdown"; label = "Exposure"; group = "Pi-hole"; choices = [ "proxy" "direct" ]; description = "Proxy requires the reverse proxy page to be enabled.";
+        ojuny.pihole.expose = "proxy";
+
+        # @option widget = "text"; label = "Data directory"; group = "Pi-hole"; advanced = true;
+        ojuny.pihole.dataDir = "/var/lib/ojuny/pihole";
+
+        # @option widget = "text"; label = "Password env file"; group = "Pi-hole"; advanced = true; description = "Generated when missing. Rotate with ojuny-pihole-rotate-password.";
+        ojuny.pihole.passwordFile = "/var/lib/ojuny/pihole/pihole.env";
+
+        # @option widget = "switch"; label = "Generate password"; group = "Pi-hole";
+        ojuny.pihole.generatePassword = true;
+      };
+    };
 }
