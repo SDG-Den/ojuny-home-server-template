@@ -31,6 +31,7 @@
         services.fstrim.enable = config.ojuny.mounts.fstrim;
         services.btrfs.autoScrub.enable = config.ojuny.mounts.btrfsScrub;
         services.smartd.enable = config.ojuny.mounts.smartd;
+        systemd.services.smartd.serviceConfig.SuccessExitStatus = [ 17 ];
 
         boot.supportedFilesystems = [
           "exfat"
