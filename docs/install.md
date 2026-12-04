@@ -21,8 +21,8 @@ declare, not by path:
 | Facter report | `modules/facter.json` fallback |
 
 `ojuny.repoPath` is the installed flake location. The running system projects
-it to `/etc/ojuny/flake-path`; tools that need the installed flake read that
-file.
+the absolute path to `/etc/ojuny/flake-path`, sets `OJUNY_REPO_PATH` and
+`OJUNY_FLAKE`, and installs `ojuny-cli` plus `ojuny-patches-cli` system-wide.
 
 ## Applications
 

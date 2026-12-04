@@ -25,6 +25,11 @@
       url = "github:ojuny-project/nix-cache-discovery";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    ojuny-cli = {
+      url = "github:ojuny-project/ojuny-cli";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

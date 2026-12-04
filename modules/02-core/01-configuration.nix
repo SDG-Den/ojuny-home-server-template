@@ -47,8 +47,6 @@
         ];
 
         services.qemuGuest.enable = true;
-
-        environment.etc."ojuny/flake-path".text = config.ojuny.repoPath;
       };
     };
 }

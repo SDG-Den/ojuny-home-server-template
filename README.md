@@ -11,6 +11,7 @@ it.
 ## What it provides
 
 - `nix-web-gui` as the settings and control panel.
+- `ojuny-cli` and `ojuny-patches-cli` installed system-wide.
 - Homepage as the dashboard, with service links and health checks.
 - `nix-connect` for LAN device management, pairing and SSH access.
 - DNS through dnsmasq, always enabled.
