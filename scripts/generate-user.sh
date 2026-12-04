@@ -112,7 +112,7 @@ fi
 
   flake.modules.nixos.users = { pkgs, ... }: {
 
-    imports = [$hm_import ];
+    imports = [ self.modules.nixos.users-backend$hm_import ];
 
     config = {
       /* @option widget = "users"; label = "Accounts";$hm_option */

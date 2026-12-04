@@ -13,6 +13,7 @@
       self.modules.nixos.system-bootloader
       self.modules.nixos.system-hardware-quirks
       self.modules.nixos.users
+      self.modules.nixos.users-backend
       self.modules.nixos.users-service-accounts
       self.modules.nixos.system-webui
       self.modules.nixos.system-dashboard
