@@ -11,7 +11,12 @@
 
 {
   flake.modules.nixos.system-mounts =
-    { config, lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       imports = [ self.modules.nixos.system-mounts-backend ];
 
@@ -26,7 +31,7 @@
         ojuny.mounts.btrfsScrub = false;
 
         # @option widget = "switch"; label = "SMART health monitoring"; group = "Health";
-        ojuny.mounts.smartd = true;
+        ojuny.mounts.smartd = false;
 
         services.fstrim.enable = config.ojuny.mounts.fstrim;
         services.btrfs.autoScrub.enable = config.ojuny.mounts.btrfsScrub;

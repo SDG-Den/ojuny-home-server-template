@@ -20,10 +20,10 @@
 
       config = {
         # @option widget = "text"; label = "Hostname"; group = "Identity";
-        networking.hostName = "ojuny";
+        networking.hostName = "homeserver";
 
         # @option widget = "dropdown"; label = "Time zone"; group = "Time and locale"; choices = [ "UTC" "Europe/Amsterdam" "Europe/London" "Europe/Berlin" "America/New_York" "America/Los_Angeles" "Asia/Tokyo" "Australia/Sydney" ];
-        time.timeZone = "UTC";
+        time.timeZone = "Europe/Amsterdam";
 
         # @option widget = "text"; label = "Default locale"; group = "Time and locale";
         i18n.defaultLocale = "en_US.UTF-8";

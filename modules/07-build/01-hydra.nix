@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Hydra"; group = "Hydra";
-        ojuny.build.hydra.enable = false;
+        ojuny.build.hydra.enable = true;
 
         # @option widget = "spin"; label = "Port"; group = "Hydra"; min = 1; max = 65535;
         ojuny.build.hydra.port = 3000;
@@ -49,12 +49,18 @@
         # @option widget = "table-list"; label = "Jobsets"; columns = [ "name" "flake" "checkinterval" "enabled" ]; columnTypes = [ "str" "str" "int" "bool" ]; addLabel = "Add jobset"; group = "Jobsets"; description = "Default builds ojuny-template. Replace the flake to test a fork.";
         ojuny.build.hydra.jobsets = [
           {
-            name = "ojuny-template";
-            flake = "github:ojuny-project/ojuny-template";
-            checkinterval = 300;
-            enabled = true;
-            schedulingshares = 100;
-            keepnr = 3;
+            "name" = "ojuny-template";
+            "flake" = "github:ojuny-project/ojuny-template";
+            "checkinterval" = 300;
+            "enabled" = true;
+            "keepnr" = 3;
+            "schedulingshares" = 100;
+          }
+          {
+            "name" = "";
+            "flake" = "github:SDG-Den/ojuny-test-x570";
+            "checkinterval" = 300;
+            "enabled" = true;
           }
         ];
       };

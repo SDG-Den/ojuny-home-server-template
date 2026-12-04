@@ -20,7 +20,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable cache"; group = "Cache";
-        ojuny.build.cache.enable = false;
+        ojuny.build.cache.enable = true;
 
         # @option widget = "spin"; label = "Port"; group = "Cache"; min = 1; max = 65535;
         ojuny.build.cache.port = 5055;
