@@ -20,6 +20,12 @@
           default = 7878;
           description = "Radarr port.";
         };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "radarr";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
       };
 
       config = {
@@ -41,7 +47,7 @@
           description = "Movie management";
           port = cfg.port;
           protocol = "http";
-          hostName = "radarr";
+          hostName = cfg.hostName;
           expose = media.expose;
           dashboard.category = "Media";
         };

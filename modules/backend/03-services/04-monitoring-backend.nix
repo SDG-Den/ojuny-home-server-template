@@ -38,6 +38,12 @@
             default = 61208;
             description = "Glances port.";
           };
+
+          hostName = lib.mkOption {
+            type = lib.types.str;
+            default = "monitoring";
+            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          };
         };
 
         uptimeKuma = {
@@ -51,6 +57,12 @@
             type = lib.types.port;
             default = 3001;
             description = "Uptime Kuma port.";
+          };
+
+          hostName = lib.mkOption {
+            type = lib.types.str;
+            default = "uptime";
+            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
           };
         };
       };
@@ -83,7 +95,7 @@
         description = "Host resource monitoring";
         port = cfg.glances.port;
         protocol = "http";
-        hostName = "monitoring";
+        hostName = cfg.glances.hostName;
         expose = cfg.expose;
         dashboard.category = "Monitoring";
       };
@@ -94,7 +106,7 @@
         description = "Service availability monitoring";
         port = cfg.uptimeKuma.port;
         protocol = "http";
-        hostName = "uptime";
+        hostName = cfg.uptimeKuma.hostName;
         expose = cfg.expose;
         dashboard.category = "Monitoring";
       };

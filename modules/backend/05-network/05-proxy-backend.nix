@@ -20,12 +20,31 @@
         else
           "http://127.0.0.1:${toString service.port}";
 
-      virtualHosts = lib.mapAttrs' (
+      internalHost = service: "${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}";
+
+      internalVhosts = lib.mapAttrs' (
         _: service:
-        lib.nameValuePair "${service.hostName}.${cfg.domain}" {
+        lib.nameValuePair (internalHost service) {
+          hostName = "http://${internalHost service}";
+          listenAddresses = [ ":80" ];
           extraConfig = "reverse_proxy ${upstream service}";
         }
       ) services;
+
+      publicServices = lib.filterAttrs (
+        _: service: service.publicHost != null && service.publicHost != ""
+      ) services;
+
+      publicVhosts = lib.mapAttrs' (
+        _: service:
+        lib.nameValuePair service.publicHost {
+          hostName = if cfg.tls then service.publicHost else "http://${service.publicHost}";
+          listenAddresses = [ (if cfg.tls then ":443" else ":80") ];
+          extraConfig = "reverse_proxy ${upstream service}";
+        }
+      ) publicServices;
+
+      virtualHosts = internalVhosts // publicVhosts;
     in
     {
       options.ojuny.proxy = {
@@ -35,10 +54,16 @@
           description = "Run Caddy and generate virtual hosts for enabled services.";
         };
 
-        domain = lib.mkOption {
+        tls = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Serve services with a publicHost over HTTPS using Caddy automatic TLS.";
+        };
+
+        acmeEmail = lib.mkOption {
           type = lib.types.str;
-          default = "lan";
-          description = "Domain used for generated virtual hosts.";
+          default = "";
+          description = "Email address for ACME certificate registration. Empty uses the Caddy default.";
         };
 
         openFirewall = lib.mkOption {
@@ -51,6 +76,7 @@
       config = {
         services.caddy = lib.mkIf cfg.enable {
           enable = true;
+          email = lib.mkIf (cfg.acmeEmail != "") cfg.acmeEmail;
           virtualHosts = virtualHosts;
         };
 

@@ -25,8 +25,11 @@
         # @option widget = "spin"; label = "Internal DNS port"; group = "Pi-hole"; min = 1; max = 65535; advanced = true;
         ojuny.pihole.dnsPort = 5335;
 
-        # @option widget = "spin"; label = "Web port"; group = "Pi-hole"; min = 1; max = 65535;
+        # @option widget = "spin"; label = "Web port"; group = "Pi-hole"; min = 1; max = 65535; description = "Pi-hole web UI port.";
         ojuny.pihole.webPort = 8081;
+
+        # @option widget = "text"; label = "Subdomain"; group = "Pi-hole"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        ojuny.pihole.hostName = "pihole";
 
         # @option widget = "dropdown"; label = "Exposure"; group = "Pi-hole"; choices = [ "proxy" "direct" ]; description = "Proxy requires the reverse proxy page to be enabled.";
         ojuny.pihole.expose = "proxy";

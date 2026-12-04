@@ -11,10 +11,10 @@
           owncloud.secretsFile
         else
           "${owncloud.stateDir}/secrets/ocis.env";
-      domain = config.ojuny.proxy.domain;
+      serviceDomain = "${config.networking.hostName}.${config.ojuny.domain}";
       ocisUrl = config.services.ocis.url;
-      collaboraUrl = "http://collabora.${domain}";
-      wopiUrl = "http://wopi.${domain}";
+      collaboraUrl = "http://${cfg.collaboraHostName}.${serviceDomain}";
+      wopiUrl = "http://${cfg.wopiHostName}.${serviceDomain}";
       csp = ''
         directives:
           child-src:
@@ -74,6 +74,18 @@
           default = 9300;
           description = "Internal ownCloud WOPI port.";
         };
+
+        collaboraHostName = lib.mkOption {
+          type = lib.types.str;
+          default = "collabora";
+          description = "Subdomain label for Collabora. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
+
+        wopiHostName = lib.mkOption {
+          type = lib.types.str;
+          default = "wopi";
+          description = "Subdomain label for the WOPI endpoint. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
       };
 
       config = {
@@ -97,8 +109,8 @@
         port = cfg.collaboraPort;
         aliasGroups = [
           {
-            host = "http://wopi.${domain}:80";
-            aliases = [ "http://wopi\\.${domain}:80" ];
+            host = "http://${cfg.wopiHostName}.${serviceDomain}:80";
+            aliases = [ "http://${cfg.wopiHostName}\\.${serviceDomain}:80" ];
           }
         ];
         settings.storage.wopi."@allow" = true;
@@ -114,7 +126,7 @@
 
       services.ocis.environment = lib.mkIf cfg.enable {
         PROXY_CSP_CONFIG_FILE_LOCATION = "/etc/ocis/csp.yaml";
-        COLLABORA_DOMAIN = "collabora.${domain}";
+        COLLABORA_DOMAIN = "${cfg.collaboraHostName}.${serviceDomain}";
         FRONTEND_APP_HANDLER_SECURE_VIEW_APP_ADDR = "com.owncloud.api.collaboration.CollaboraOnline";
       };
 
@@ -154,7 +166,7 @@
         description = "Collabora Online document server";
         port = cfg.collaboraPort;
         protocol = "http";
-        hostName = "collabora";
+        hostName = cfg.collaboraHostName;
         expose = "proxy";
         dashboard.enable = false;
         health.enable = false;
@@ -166,7 +178,7 @@
         description = "ownCloud WOPI endpoint";
         port = cfg.wopiPort;
         protocol = "http";
-        hostName = "wopi";
+        hostName = cfg.wopiHostName;
         expose = "proxy";
         dashboard.enable = false;
         health.enable = false;

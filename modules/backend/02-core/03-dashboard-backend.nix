@@ -14,10 +14,12 @@
         service:
         if service.port == 0 then
           ""
+        else if service.publicHost != null && service.publicHost != "" then
+          "${if config.ojuny.proxy.tls then "https" else "http"}://${service.publicHost}${service.health.path}"
         else if config.ojuny.proxy.enable && service.expose == "proxy" then
-          "http://${service.hostName}.${config.ojuny.proxy.domain}${service.health.path}"
+          "http://${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}${service.health.path}"
         else
-          "${service.protocol}://${service.hostName}.${config.ojuny.dns.domain}:${toString service.port}${service.health.path}";
+          "${service.protocol}://${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}:${toString service.port}${service.health.path}";
     in
     {
       options.ojuny.dashboard = {
@@ -31,6 +33,18 @@
           type = lib.types.port;
           default = 8082;
           description = "Dashboard port.";
+        };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "dashboard";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
+
+        publicHost = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Optional public FQDN for the dashboard. When set, the reverse proxy serves it with TLS.";
         };
 
         title = lib.mkOption {
@@ -47,6 +61,24 @@
       };
 
       config = {
+        ojuny.services.dashboard = lib.mkIf config.ojuny.dashboard.enable {
+          enable = true;
+          displayName = "Dashboard";
+          description = "Service dashboard";
+          port = config.ojuny.dashboard.port;
+          protocol = "http";
+          hostName = config.ojuny.dashboard.hostName;
+          publicHost = config.ojuny.dashboard.publicHost;
+          expose = "proxy";
+          proxy.enable = true;
+          dns.enable = true;
+          dashboard.enable = false;
+          health = {
+            enable = true;
+            path = "/";
+          };
+        };
+
         services.homepage-dashboard.services = lib.mapAttrsToList (
         category: names:
         {

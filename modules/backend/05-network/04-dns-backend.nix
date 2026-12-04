@@ -15,12 +15,6 @@
     in
     {
       options.ojuny.dns = {
-        domain = lib.mkOption {
-          type = lib.types.str;
-          default = "lan";
-          description = "Local DNS domain.";
-        };
-
         upstreams = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [
@@ -45,7 +39,7 @@
             bogus-priv = true;
             server = upstreams;
             address = lib.mapAttrsToList (
-              _: service: "/${service.hostName}.${cfg.domain}/${address}"
+              _: service: "/${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}/${address}"
             ) services;
           };
         };

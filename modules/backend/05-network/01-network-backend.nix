@@ -47,5 +47,11 @@
           description = "Static DNS servers.";
         };
       };
+
+      options.ojuny.domain = lib.mkOption {
+        type = lib.types.str;
+        default = "lan";
+        description = "Local DNS and reverse-proxy domain. Services are addressed as <hostName>.<domain>.";
+      };
     };
 }

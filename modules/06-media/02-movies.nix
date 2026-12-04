@@ -21,6 +21,9 @@
 
         # @option widget = "spin"; label = "Radarr port"; group = "Radarr"; min = 1; max = 65535;
         ojuny.media.movies.port = 7878;
+
+        # @option widget = "text"; label = "Radarr subdomain"; group = "Radarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        ojuny.media.movies.hostName = "radarr";
       };
     };
 }

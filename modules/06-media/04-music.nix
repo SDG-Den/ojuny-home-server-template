@@ -21,6 +21,9 @@
 
         # @option widget = "spin"; label = "Lidarr port"; group = "Lidarr"; min = 1; max = 65535;
         ojuny.media.music.port = 8686;
+
+        # @option widget = "text"; label = "Lidarr subdomain"; group = "Lidarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        ojuny.media.music.hostName = "lidarr";
       };
     };
 }

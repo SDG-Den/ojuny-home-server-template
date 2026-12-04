@@ -47,6 +47,12 @@
             default = 9696;
             description = "Prowlarr port.";
           };
+
+          hostName = lib.mkOption {
+            type = lib.types.str;
+            default = "prowlarr";
+            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          };
         };
 
         bazarr = {
@@ -60,6 +66,12 @@
             type = lib.types.port;
             default = 6767;
             description = "Bazarr port.";
+          };
+
+          hostName = lib.mkOption {
+            type = lib.types.str;
+            default = "bazarr";
+            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
           };
         };
       };
@@ -94,7 +106,7 @@
           description = "Indexer manager";
           port = cfg.prowlarr.port;
           protocol = "http";
-          hostName = "prowlarr";
+          hostName = cfg.prowlarr.hostName;
           expose = cfg.expose;
           dashboard.category = "Media";
         };
@@ -105,7 +117,7 @@
           description = "Subtitle manager";
           port = cfg.bazarr.port;
           protocol = "http";
-          hostName = "bazarr";
+          hostName = cfg.bazarr.hostName;
           expose = cfg.expose;
           dashboard.category = "Media";
         };

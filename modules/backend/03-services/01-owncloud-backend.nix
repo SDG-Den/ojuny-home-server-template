@@ -9,8 +9,10 @@
       secretsFile = if cfg.secretsFile != "" then cfg.secretsFile else "${cfg.stateDir}/secrets/ocis.env";
       address = if cfg.expose == "proxy" then "127.0.0.1" else "0.0.0.0";
       url =
-        if cfg.expose == "proxy" then
-          "http://ocis.${config.ojuny.proxy.domain}"
+        if cfg.publicHost != null && cfg.publicHost != "" then
+          "${if config.ojuny.proxy.tls then "https" else "http"}://${cfg.publicHost}"
+        else if cfg.expose == "proxy" then
+          "http://${cfg.hostName}.${config.networking.hostName}.${config.ojuny.domain}"
         else
           "http://${config.ojuny.network.address}:${toString cfg.port}";
     in
@@ -35,6 +37,18 @@
           ];
           default = "proxy";
           description = "Expose ownCloud directly or through the reverse proxy.";
+        };
+
+        publicHost = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Optional public FQDN for ownCloud. When set, the reverse proxy serves it with TLS and OCIS uses it as its public URL.";
+        };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "cloud";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
         };
 
         stateDir = lib.mkOption {
@@ -229,7 +243,8 @@
         description = "ownCloud Infinite Scale";
         port = cfg.port;
         protocol = "http";
-        hostName = "ocis";
+        hostName = cfg.hostName;
+        publicHost = cfg.publicHost;
         expose = cfg.expose;
         dashboard.category = "Services";
       };
