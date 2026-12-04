@@ -27,7 +27,7 @@
       ];
 
       config = {
-        # @option widget = "dropdown"; label = "Palette"; group = "Theme"; choices = [ "nord" "everforest-dark-hard" "catppuccin-mocha" "gruvbox-dark-hard" "solarized-dark" ];
+        # @option widget = "theme"; label = "Palette"; group = "Theme"; description = "Base16 palette used by Stylix and the nix-web-gui theme.";
         ojuny.style.palette = "nord";
 
         # @option widget = "dropdown"; label = "Polarity"; group = "Theme"; choices = [ "dark" "light" ];
@@ -36,8 +36,6 @@
         stylix.enable = true;
         stylix.base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.ojuny.style.palette}.yaml";
         stylix.polarity = config.ojuny.style.polarity;
-
-        services.nix-web-gui.theme = config.ojuny.style.palette;
 
         services.homepage-dashboard.customCSS = ''
           :root {

@@ -3,7 +3,7 @@
   displayname = "Reverse proxy";
   icon = "network-workgroup-symbolic";
   order = 50;
-  description = "Caddy virtual hosts generated from enabled services";
+  description = "Caddy virtual hosts generated from enabled services using the Network domain";
   category = "05-Network";
 */
 
@@ -16,13 +16,16 @@
       imports = [ self.modules.nixos.system-proxy-backend ];
 
       config = {
-        # @option widget = "switch"; label = "Enable reverse proxy"; group = "Proxy";
+        # @option widget = "switch"; label = "Enable reverse proxy"; group = "Proxy"; description = "Run Caddy and generate virtual hosts for enabled services.";
         ojuny.proxy.enable = false;
 
-        # @option widget = "text"; label = "Domain"; group = "Proxy";
-        ojuny.proxy.domain = "lan";
+        # @option widget = "switch"; label = "Public TLS"; group = "TLS"; description = "Serve services with a public FQDN over HTTPS using Caddy automatic TLS.";
+        ojuny.proxy.tls = true;
 
-        # @option widget = "switch"; label = "Open firewall"; group = "Proxy";
+        # @option widget = "text"; label = "ACME email"; group = "TLS"; advanced = true; description = "Email address for ACME certificate registration. Empty uses the Caddy default.";
+        ojuny.proxy.acmeEmail = "";
+
+        # @option widget = "switch"; label = "Open firewall"; group = "Proxy"; description = "Open HTTP and HTTPS in the firewall.";
         ojuny.proxy.openFirewall = true;
       };
     };

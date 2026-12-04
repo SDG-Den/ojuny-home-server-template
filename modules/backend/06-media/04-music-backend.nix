@@ -20,6 +20,12 @@
           default = 8686;
           description = "Lidarr port.";
         };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "lidarr";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
       };
 
       config = {
@@ -41,7 +47,7 @@
           description = "Music management";
           port = cfg.port;
           protocol = "http";
-          hostName = "lidarr";
+          hostName = cfg.hostName;
           expose = media.expose;
           dashboard.category = "Media";
         };

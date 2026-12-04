@@ -33,6 +33,12 @@
           description = "Pi-hole web UI port.";
         };
 
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "pihole";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
+
         expose = lib.mkOption {
           type = lib.types.enum [
             "direct"
@@ -173,7 +179,7 @@
         description = "Internal ad-blocking DNS";
         port = cfg.webPort;
         protocol = "http";
-        hostName = "pihole";
+        hostName = cfg.hostName;
         expose = cfg.expose;
         health.path = "/admin/";
         dashboard.category = "Network";

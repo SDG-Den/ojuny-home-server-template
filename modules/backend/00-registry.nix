@@ -44,7 +44,13 @@
                 hostName = lib.mkOption {
                   type = lib.types.str;
                   default = name;
-                  description = "DNS label, without the domain.";
+                  description = "DNS label, without the server hostname and domain.";
+                };
+
+                publicHost = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Optional public FQDN served by the reverse proxy with TLS. Leave null for internal-only access.";
                 };
 
                 expose = lib.mkOption {

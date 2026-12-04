@@ -2,7 +2,7 @@
 
 {
   flake.modules.nixos.system-webui-backend =
-    { lib, ... }:
+    { config, lib, ... }:
     {
       options.ojuny.webui = {
         enable = lib.mkOption {
@@ -21,6 +21,18 @@
           type = lib.types.port;
           default = 8787;
           description = "Web panel port.";
+        };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "webui";
+          description = "Subdomain label for the panel. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
+
+        publicHost = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Optional public FQDN for the panel. When set, the reverse proxy serves it with TLS.";
         };
 
         openFirewall = lib.mkOption {
@@ -45,6 +57,30 @@
           type = lib.types.nullOr lib.types.str;
           default = null;
           description = "Optional page selected after the flake opens.";
+        };
+      };
+
+      config = lib.mkIf config.ojuny.webui.enable {
+        ojuny.services.webui = {
+          enable = true;
+          displayName = "Web panel";
+          description = "Settings and service control panel.";
+          port = config.ojuny.webui.port;
+          protocol = "http";
+          hostName = config.ojuny.webui.hostName;
+          publicHost = config.ojuny.webui.publicHost;
+          expose = "proxy";
+          proxy.enable = true;
+          dns.enable = true;
+          dashboard = {
+            enable = true;
+            category = "System";
+            icon = "web-browser-symbolic";
+          };
+          health = {
+            enable = true;
+            path = "/";
+          };
         };
       };
     };

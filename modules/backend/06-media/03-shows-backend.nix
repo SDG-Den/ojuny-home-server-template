@@ -20,6 +20,12 @@
           default = 8989;
           description = "Sonarr port.";
         };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "sonarr";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
       };
 
       config = {
@@ -41,7 +47,7 @@
           description = "TV show management";
           port = cfg.port;
           protocol = "http";
-          hostName = "sonarr";
+          hostName = cfg.hostName;
           expose = media.expose;
           dashboard.category = "Media";
         };

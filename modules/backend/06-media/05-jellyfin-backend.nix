@@ -42,6 +42,12 @@
           description = "Hardware acceleration device. Empty lets Jellyfin choose.";
         };
 
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "jellyfin";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+        };
+
         jellyseerr = {
           enable = lib.mkOption {
             type = lib.types.bool;
@@ -53,6 +59,12 @@
             type = lib.types.port;
             default = 5056;
             description = "Jellyseerr host port.";
+          };
+
+          hostName = lib.mkOption {
+            type = lib.types.str;
+            default = "jellyseerr";
+            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
           };
 
           image = lib.mkOption {
@@ -92,7 +104,7 @@
           description = "Media server";
           port = 8096;
           protocol = "http";
-          hostName = "jellyfin";
+          hostName = cfg.hostName;
           expose = media.expose;
           dashboard.category = "Media";
         };
@@ -115,7 +127,7 @@
           description = "Media request manager";
           port = cfg.jellyseerr.port;
           protocol = "http";
-          hostName = "jellyseerr";
+          hostName = cfg.jellyseerr.hostName;
           expose = media.expose;
           dashboard.category = "Media";
         };

@@ -3,7 +3,7 @@
   displayname = "DNS";
   icon = "network-server-symbolic";
   order = 40;
-  description = "Local DNS records for enabled services";
+  description = "Local DNS records for enabled services using the Network domain";
   category = "05-Network";
 */
 
@@ -16,10 +16,7 @@
       imports = [ self.modules.nixos.system-dns-backend ];
 
       config = {
-        # @option widget = "text"; label = "Domain"; group = "DNS";
-        ojuny.dns.domain = "lan";
-
-        # @option widget = "list"; label = "Upstream servers"; itemLabel = "Server"; addLabel = "Add server"; group = "DNS";
+        # @option widget = "list"; label = "Upstream servers"; itemLabel = "Server"; addLabel = "Add server"; group = "DNS"; description = "Upstream resolvers used when Pi-hole is disabled.";
         ojuny.dns.upstreams = [
           "1.1.1.1"
           "8.8.8.8"

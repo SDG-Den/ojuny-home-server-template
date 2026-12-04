@@ -22,6 +22,9 @@
         # @option widget = "spin"; label = "Port"; group = "Hydra"; min = 1; max = 65535;
         ojuny.build.hydra.port = 3000;
 
+        # @option widget = "text"; label = "Subdomain"; group = "Hydra"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        ojuny.build.hydra.hostName = "hydra";
+
         # @option widget = "dropdown"; label = "Exposure"; group = "Hydra"; choices = [ "proxy" "direct" ]; description = "Proxy requires the reverse proxy page to be enabled.";
         ojuny.build.hydra.expose = "proxy";
 

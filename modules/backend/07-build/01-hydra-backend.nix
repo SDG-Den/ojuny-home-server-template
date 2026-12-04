@@ -30,7 +30,7 @@
 
       hydraUrl =
         if cfg.expose == "proxy" then
-          "http://hydra.${config.ojuny.proxy.domain}"
+          "http://hydra.${config.networking.hostName}.${config.ojuny.domain}"
         else
           "http://${config.ojuny.network.address}:${toString cfg.port}";
     in
@@ -46,6 +46,12 @@
           type = lib.types.port;
           default = 3000;
           description = "Hydra web port.";
+        };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "hydra";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
         };
 
         expose = lib.mkOption {
@@ -196,7 +202,7 @@
         description = "Nix build server";
         port = cfg.port;
         protocol = "http";
-        hostName = "hydra";
+        hostName = cfg.hostName;
         expose = cfg.expose;
         dashboard.category = "Build";
       };

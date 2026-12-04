@@ -22,8 +22,14 @@
         # @option widget = "spin"; label = "Collabora port"; group = "Office"; min = 1; max = 65535; advanced = true;
         ojuny.office.collaboraPort = 9980;
 
+        # @option widget = "text"; label = "Collabora subdomain"; group = "Office"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        ojuny.office.collaboraHostName = "collabora";
+
         # @option widget = "spin"; label = "WOPI port"; group = "Office"; min = 1; max = 65535; advanced = true;
         ojuny.office.wopiPort = 9300;
+
+        # @option widget = "text"; label = "WOPI subdomain"; group = "Office"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        ojuny.office.wopiHostName = "wopi";
       };
     };
 }
