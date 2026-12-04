@@ -47,7 +47,7 @@ def user_module(username, fullname, hashed_password, shell, version, home_manage
 
   flake.modules.nixos.users = {{ pkgs, ... }}: {{
 
-    imports = [ self.modules.nixos.users-backend{home_import} ];
+    imports = [{home_import} ];
 
     config = {{
       /* @option widget = "users"; label = "Accounts";{home_option} */

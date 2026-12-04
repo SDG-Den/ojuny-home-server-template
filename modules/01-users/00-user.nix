@@ -13,8 +13,6 @@
   flake.modules.nixos.users =
     { config, pkgs, ... }:
     {
-      imports = [ self.modules.nixos.users-backend ];
-
       config = {
         # @option widget = "users"; label = "Accounts"; description = "System accounts and SSH keys.";
         users.users = {
