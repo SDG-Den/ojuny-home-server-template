@@ -46,7 +46,7 @@
         # @option widget = "switch"; label = "Use substitutes"; group = "Queue";
         ojuny.build.hydra.useSubstitutes = true;
 
-        # @option widget = "table-list"; label = "Jobsets"; columns = [ "name" "flake" "checkinterval" "enabled" ]; columnTypes = [ "str" "str" "int" "bool" ]; addLabel = "Add jobset"; group = "Jobsets"; description = "Default builds ojuny-template. Replace the flake to test a fork.";
+        # @option widget = "table-list"; label = "Jobsets"; columns = [ "name" "flake" "checkinterval" "enabled" ]; columnTypes = [ "str" "str" "int" "bool" ]; addLabel = "Add jobset"; firstValueEditable = true; group = "Jobsets"; description = "Default builds ojuny-template. Replace the flake to test a fork. The name is the jobset identifier.";
         ojuny.build.hydra.jobsets = [
           {
             "name" = "ojuny-template";

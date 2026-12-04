@@ -7,7 +7,7 @@
       cfg = config.ojuny.build.hydra;
       admin = config.ojuny.primaryUser;
 
-      activeJobsets = lib.filter (jobset: jobset.name != "" || jobset.flake != "") cfg.jobsets;
+      activeJobsets = lib.filter (jobset: jobset.name != "" && jobset.flake != "") cfg.jobsets;
 
       jobsets = lib.listToAttrs (
         map (
@@ -164,14 +164,12 @@
           message = "Hydra jobset names must be unique.";
         }
         {
-          assertion = !cfg.enable || lib.all (jobset: jobset.name != "" && jobset.flake != "") activeJobsets;
-          message = "Every Hydra jobset needs a name and a flake.";
-        }
-        {
           assertion = !cfg.enable || cfg.expose != "proxy" || config.ojuny.proxy.enable;
           message = "ojuny.build.hydra.expose = \"proxy\" requires the reverse proxy to be enabled.";
         }
       ];
+
+      warnings = lib.optional (lib.length activeJobsets != lib.length cfg.jobsets) "Ignoring incomplete Hydra jobset rows; each jobset needs both a name and a flake.";
 
       services.hydra = lib.mkIf cfg.enable {
         enable = true;
