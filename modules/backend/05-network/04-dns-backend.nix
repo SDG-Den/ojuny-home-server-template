@@ -1,0 +1,59 @@
+{ ... }:
+
+{
+  flake.modules.nixos.system-dns-backend =
+    { config, lib, ... }:
+    let
+      cfg = config.ojuny.dns;
+      services = lib.filterAttrs (_: service: service.enable && service.dns.enable) config.ojuny.services;
+      address = if cfg.address != "" then cfg.address else config.ojuny.network.address;
+      upstreams =
+        if config.ojuny.pihole.enable then
+          [ "127.0.0.1#${toString config.ojuny.pihole.dnsPort}" ]
+        else
+          cfg.upstreams;
+    in
+    {
+      options.ojuny.dns = {
+        domain = lib.mkOption {
+          type = lib.types.str;
+          default = "lan";
+          description = "Local DNS domain.";
+        };
+
+        upstreams = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "1.1.1.1"
+            "8.8.8.8"
+          ];
+          description = "Upstream DNS servers.";
+        };
+
+        address = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Address for generated records. Empty uses ojuny.network.address.";
+        };
+      };
+
+      config = {
+        services.dnsmasq = {
+          enable = true;
+          settings = {
+            domain-needed = true;
+            bogus-priv = true;
+            server = upstreams;
+            address = lib.mapAttrsToList (
+              _: service: "/${service.hostName}.${cfg.domain}/${address}"
+            ) services;
+          };
+        };
+
+        networking.firewall = {
+          allowedTCPPorts = [ 53 ];
+          allowedUDPPorts = [ 53 ];
+        };
+      };
+    };
+}
