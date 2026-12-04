@@ -26,7 +26,7 @@
         ojuny.domain = "lan";
 
         # @option widget = "text"; label = "IPv4 address"; group = "Static"; visibleWhen.path = "ojuny.network.mode"; visibleWhen.equals = "static"; description = "Static IPv4 address. Required for generated DNS records and proxy hostnames, because DHCP addresses can change.";
-        ojuny.network.address = "192.168.1.10";
+        ojuny.network.address = "192.168.2.253";
 
         # @option widget = "spin"; label = "Prefix length"; group = "Static"; min = 1; max = 32; visibleWhen.path = "ojuny.network.mode"; visibleWhen.equals = "static"; description = "Subnet prefix length for the static address.";
         ojuny.network.prefixLength = 24;

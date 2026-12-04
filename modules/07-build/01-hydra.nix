@@ -56,12 +56,6 @@
             "keepnr" = 3;
             "schedulingshares" = 100;
           }
-          {
-            "name" = "";
-            "flake" = "github:SDG-Den/ojuny-test-x570";
-            "checkinterval" = 300;
-            "enabled" = true;
-          }
         ];
       };
     };
