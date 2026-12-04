@@ -22,7 +22,7 @@
           "8.8.8.8"
         ];
 
-        # @option widget = "text"; label = "Record address"; group = "DNS"; advanced = true; description = "Empty uses the network page address.";
+        # @option widget = "text"; label = "Record address"; group = "DNS"; advanced = true; description = "Address for generated records. Empty uses the Network page address. Set this explicitly when using DHCP, because a DHCP address can change.";
         ojuny.dns.address = "";
       };
     };

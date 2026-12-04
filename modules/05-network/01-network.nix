@@ -3,7 +3,7 @@
   displayname = "Network";
   icon = "network-wired-symbolic";
   order = 10;
-  description = "Server addressing, interface and DNS resolvers";
+  description = "Server addressing, interface and resolvers. DNS and proxy use the top-level domain and require a stable IPv4 address.";
   category = "05-Network";
 */
 
@@ -22,11 +22,11 @@
         # @option widget = "text"; label = "Interface"; group = "Addressing"; description = "Primary network interface used by the server.";
         ojuny.network.interface = "eth0";
 
-        # @option widget = "text"; label = "Domain"; group = "Domain"; description = "Local DNS and reverse-proxy domain. Services are addressed as <hostName>.<domain>.";
+        # @option widget = "text"; label = "Top-level domain"; group = "Domain"; description = "Top-level local domain. Services are addressed as <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.domain = "lan";
 
-        # @option widget = "text"; label = "IPv4 address"; group = "Static"; visibleWhen.path = "ojuny.network.mode"; visibleWhen.equals = "static"; description = "Static IPv4 address.";
-        ojuny.network.address = "192.168.2.253";
+        # @option widget = "text"; label = "IPv4 address"; group = "Static"; visibleWhen.path = "ojuny.network.mode"; visibleWhen.equals = "static"; description = "Static IPv4 address. Required for generated DNS records and proxy hostnames, because DHCP addresses can change.";
+        ojuny.network.address = "192.168.1.10";
 
         # @option widget = "spin"; label = "Prefix length"; group = "Static"; min = 1; max = 32; visibleWhen.path = "ojuny.network.mode"; visibleWhen.equals = "static"; description = "Subnet prefix length for the static address.";
         ojuny.network.prefixLength = 24;

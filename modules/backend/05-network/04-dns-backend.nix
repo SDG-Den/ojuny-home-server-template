@@ -27,11 +27,15 @@
         address = lib.mkOption {
           type = lib.types.str;
           default = "";
-          description = "Address for generated records. Empty uses ojuny.network.address.";
+          description = "Address for generated records. Empty uses ojuny.network.address. Set a static IPv4 on the Network page or override this when using DHCP.";
         };
       };
 
       config = {
+        warnings = lib.optional (
+          config.ojuny.network.mode == "dhcp" && cfg.address == ""
+        ) "Generated DNS records use ojuny.network.address; in DHCP mode the host address may change. Set a static IPv4 on the Network page or set ojuny.dns.address.";
+
         services.dnsmasq = {
           enable = true;
           settings = {

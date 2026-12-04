@@ -22,7 +22,7 @@
         # @option widget = "spin"; label = "Sonarr port"; group = "Sonarr"; min = 1; max = 65535;
         ojuny.media.shows.port = 8989;
 
-        # @option widget = "text"; label = "Sonarr subdomain"; group = "Sonarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Sonarr subdomain"; group = "Sonarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.media.shows.hostName = "sonarr";
       };
     };

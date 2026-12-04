@@ -51,7 +51,7 @@
       options.ojuny.domain = lib.mkOption {
         type = lib.types.str;
         default = "lan";
-        description = "Local DNS and reverse-proxy domain. Services are addressed as <hostName>.<domain>.";
+        description = "Top-level local domain. Services are addressed as <subdomain>.<server-hostname>.<top-level-domain>.";
       };
     };
 }

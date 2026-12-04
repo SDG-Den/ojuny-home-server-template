@@ -28,7 +28,7 @@
         # @option widget = "spin"; label = "Port"; group = "Panel"; min = 1; max = 65535; description = "TCP port for the panel.";
         ojuny.webui.port = 8787;
 
-        # @option widget = "text"; label = "Subdomain"; group = "Panel"; description = "Subdomain label for the internal panel FQDN: <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Subdomain"; group = "Panel"; description = "Subdomain label for the internal panel FQDN: <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.webui.hostName = "webui";
 
         # @option widget = "text"; label = "Public FQDN"; group = "Public access"; advanced = true; nullable = true; description = "Optional public hostname, for example panel.example.com. When set, the reverse proxy serves it with TLS. Leave empty for internal-only access.";

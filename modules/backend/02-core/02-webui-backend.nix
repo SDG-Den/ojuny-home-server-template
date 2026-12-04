@@ -26,7 +26,7 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "webui";
-          description = "Subdomain label for the panel. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label for the panel. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
         publicHost = lib.mkOption {
