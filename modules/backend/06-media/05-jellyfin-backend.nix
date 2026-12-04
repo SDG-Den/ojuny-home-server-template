@@ -45,7 +45,7 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "jellyfin";
-          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
         jellyseerr = {
@@ -64,7 +64,7 @@
           hostName = lib.mkOption {
             type = lib.types.str;
             default = "jellyseerr";
-            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+            description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
           };
 
           image = lib.mkOption {

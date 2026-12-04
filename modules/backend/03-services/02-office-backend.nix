@@ -78,13 +78,13 @@
         collaboraHostName = lib.mkOption {
           type = lib.types.str;
           default = "collabora";
-          description = "Subdomain label for Collabora. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label for Collabora. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
         wopiHostName = lib.mkOption {
           type = lib.types.str;
           default = "wopi";
-          description = "Subdomain label for the WOPI endpoint. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label for the WOPI endpoint. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
       };
 

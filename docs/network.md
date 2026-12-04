@@ -2,19 +2,23 @@
 
 ## DNS
 
-dnsmasq is always enabled and owns port 53. The DNS page controls:
+dnsmasq is always enabled and owns port 53. The Network page sets the top-level
+domain, default `lan`. The DNS page controls:
 
-- local domain, default `lan`
 - upstream resolvers
 - address used for generated service records
 
 Enabled services with `dns.enable` get a record:
 
 ```text
-<hostName>.<domain>
+<subdomain>.<server-hostname>.<top-level-domain>
 ```
 
-The default record address is the address configured on the Network page.
+The record address is `ojuny.dns.address` when set, otherwise the IPv4 address
+on the Network page.
+
+Use a static IPv4 address for the server, or set `ojuny.dns.address`
+explicitly. A DHCP address can change, which makes the generated records stale.
 
 ### Pi-hole
 
@@ -30,15 +34,32 @@ Pi-hole never listens on port 53.
 
 ## Reverse proxy
 
-Caddy is optional. When enabled, it generates a virtual host for every enabled
-service with `expose = "proxy"`:
+Caddy is optional. When enabled, it generates an internal virtual host for every
+enabled service with `expose = "proxy"`:
 
 ```text
-<hostName>.<proxy-domain>
+<subdomain>.<server-hostname>.<top-level-domain>
 ```
+
+Internal vhosts are served over HTTP on port 80. A service with `publicHost`
+also gets a public vhost. When `ojuny.proxy.tls` is true, public vhosts are
+served over HTTPS with Caddy automatic TLS. Set `ojuny.proxy.acmeEmail` for
+ACME registration.
 
 The proxy backend maps each vhost to its internal upstream. Services with
 `expose = "direct"` are opened on the primary network interface instead.
+
+## Web panel and dashboard
+
+The web panel is registered as `webui` and the dashboard as `dashboard`. Their
+internal names are:
+
+```text
+webui.<server-hostname>.<top-level-domain>
+dashboard.<server-hostname>.<top-level-domain>
+```
+
+Each page has a subdomain field and an optional public FQDN.
 
 ## VPN
 

@@ -22,7 +22,7 @@
         # @option widget = "spin"; label = "Port"; group = "Dashboard"; min = 1; max = 65535; description = "Dashboard port.";
         ojuny.dashboard.port = 8082;
 
-        # @option widget = "text"; label = "Subdomain"; group = "Dashboard"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Subdomain"; group = "Dashboard"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.dashboard.hostName = "dashboard";
 
         # @option widget = "text"; label = "Public FQDN"; group = "Public access"; advanced = true; nullable = true; description = "Optional public hostname, for example home.example.com. When set, the reverse proxy serves it with TLS.";

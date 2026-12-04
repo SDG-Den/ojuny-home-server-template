@@ -34,7 +34,7 @@
         # @option widget = "spin"; label = "Prowlarr port"; group = "Prowlarr"; min = 1; max = 65535;
         ojuny.media.prowlarr.port = 9696;
 
-        # @option widget = "text"; label = "Prowlarr subdomain"; group = "Prowlarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Prowlarr subdomain"; group = "Prowlarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.media.prowlarr.hostName = "prowlarr";
 
         # @option widget = "switch"; label = "Bazarr"; group = "Bazarr";
@@ -43,7 +43,7 @@
         # @option widget = "spin"; label = "Bazarr port"; group = "Bazarr"; min = 1; max = 65535;
         ojuny.media.bazarr.port = 6767;
 
-        # @option widget = "text"; label = "Bazarr subdomain"; group = "Bazarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Bazarr subdomain"; group = "Bazarr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.media.bazarr.hostName = "bazarr";
       };
     };

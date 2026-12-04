@@ -48,7 +48,7 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "cloud";
-          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
         stateDir = lib.mkOption {

@@ -28,7 +28,7 @@
         # @option widget = "text"; label = "Hardware device"; group = "Jellyfin"; advanced = true; visibleWhen.path = "ojuny.media.jellyfin.hardwareAcceleration"; visibleWhen.equals = true;
         ojuny.media.jellyfin.hardwareDevice = "";
 
-        # @option widget = "text"; label = "Jellyfin subdomain"; group = "Jellyfin"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Jellyfin subdomain"; group = "Jellyfin"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.media.jellyfin.hostName = "jellyfin";
 
         # @option widget = "switch"; label = "Enable Jellyseerr"; group = "Jellyseerr";
@@ -37,7 +37,7 @@
         # @option widget = "spin"; label = "Jellyseerr port"; group = "Jellyseerr"; min = 1; max = 65535;
         ojuny.media.jellyfin.jellyseerr.port = 5056;
 
-        # @option widget = "text"; label = "Jellyseerr subdomain"; group = "Jellyseerr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<domain>.";
+        # @option widget = "text"; label = "Jellyseerr subdomain"; group = "Jellyseerr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.media.jellyfin.jellyseerr.hostName = "jellyseerr";
 
         # @option widget = "text"; label = "Jellyseerr image"; group = "Jellyseerr"; advanced = true;

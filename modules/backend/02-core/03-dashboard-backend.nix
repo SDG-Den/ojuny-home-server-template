@@ -38,7 +38,7 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "dashboard";
-          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
         publicHost = lib.mkOption {

@@ -7,6 +7,8 @@
       cfg = config.ojuny.build.hydra;
       admin = config.ojuny.primaryUser;
 
+      activeJobsets = lib.filter (jobset: jobset.name != "" || jobset.flake != "") cfg.jobsets;
+
       jobsets = lib.listToAttrs (
         map (
           jobset:
@@ -20,7 +22,7 @@
             emailoverride = "";
             keepnr = jobset.keepnr;
           }
-        ) cfg.jobsets
+        ) activeJobsets
       );
 
       jobsetsJson = pkgs.writeText "ojuny-home-server-jobsets.json" (builtins.toJSON jobsets);
@@ -51,7 +53,7 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "hydra";
-          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<domain>.";
+          description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
         expose = lib.mkOption {
@@ -158,11 +160,11 @@
       config = {
         assertions = [
           {
-            assertion = lib.length (lib.unique (map (jobset: jobset.name) cfg.jobsets)) == lib.length cfg.jobsets;
+            assertion = !cfg.enable || lib.length (lib.unique (map (jobset: jobset.name) activeJobsets)) == lib.length activeJobsets;
           message = "Hydra jobset names must be unique.";
         }
         {
-          assertion = lib.all (jobset: jobset.name != "" && jobset.flake != "") cfg.jobsets;
+          assertion = !cfg.enable || lib.all (jobset: jobset.name != "" && jobset.flake != "") activeJobsets;
           message = "Every Hydra jobset needs a name and a flake.";
         }
         {
