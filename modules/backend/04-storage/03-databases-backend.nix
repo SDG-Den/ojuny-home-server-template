@@ -20,44 +20,16 @@
       }) mysql.databases;
     in
     {
-      options.ojuny.databases.postgresql = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Run PostgreSQL.";
-        };
-
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 5432;
-          description = "PostgreSQL port.";
-        };
-
-        databases = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Databases to create. Each database also creates a same-name PostgreSQL user with ownership.";
-        };
+      options.ojuny.databases.postgresql.databases = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Databases to create. Each database also creates a same-name PostgreSQL user with ownership.";
       };
 
-      options.ojuny.databases.mysql = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Run MariaDB.";
-        };
-
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 3306;
-          description = "MariaDB port.";
-        };
-
-        databases = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Databases to create. Each database also creates a same-name MariaDB user with full privileges on it.";
-        };
+      options.ojuny.databases.mysql.databases = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Databases to create. Each database also creates a same-name MariaDB user with full privileges on it.";
       };
 
       config = {
@@ -71,20 +43,20 @@
           message = "MariaDB database names must not be empty.";
         }) mysql.databases;
 
-      services.postgresql = lib.mkIf postgresql.enable {
-        enable = true;
-        settings.port = postgresql.port;
-        ensureDatabases = postgresql.databases;
-        ensureUsers = postgresqlUsers;
-      };
+        services.postgresql = {
+          enable = true;
+          settings.port = 5432;
+          ensureDatabases = postgresql.databases;
+          ensureUsers = postgresqlUsers;
+        };
 
-      services.mysql = lib.mkIf mysql.enable {
-        enable = true;
-        package = pkgs.mariadb;
-        settings.mysqld.port = mysql.port;
-        ensureDatabases = mysql.databases;
-        ensureUsers = mysqlUsers;
-      };
+        services.mysql = {
+          enable = true;
+          package = pkgs.mariadb;
+          settings.mysqld.port = 3306;
+          ensureDatabases = mysql.databases;
+          ensureUsers = mysqlUsers;
+        };
       };
     };
 }

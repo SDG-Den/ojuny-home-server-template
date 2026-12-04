@@ -167,6 +167,26 @@ systemd.tmpfiles.rules = lib.mkIf cfg.enable [
 ojuny.backup.paths = lib.mkAfter (lib.optional cfg.enable cfg.dataDir);
 ```
 
+## Shared databases
+
+PostgreSQL and MariaDB are always-running shared instances. A service adds its
+database to the matching list; it must not start a second database server.
+
+```nix
+ojuny.databases.postgresql.databases = lib.mkAfter (lib.optional cfg.enable "example");
+```
+
+Use the same pattern for MariaDB:
+
+```nix
+ojuny.databases.mysql.databases = lib.mkAfter (lib.optional cfg.enable "example");
+```
+
+The database name should match the service account name so Unix socket peer
+authentication works. The backup backend checks the actual
+`services.postgresql.enable` / `services.mysql.enable` state, so the dumps
+cover every database in the shared instances.
+
 ## Secrets
 
 Do not put secrets in the flake. Use one of:

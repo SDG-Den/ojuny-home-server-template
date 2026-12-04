@@ -165,8 +165,6 @@
         }
       ];
 
-      services.postgresql.enable = lib.mkIf cfg.enable true;
-
       services.hydra = lib.mkIf cfg.enable {
         enable = true;
         hydraURL = hydraUrl;

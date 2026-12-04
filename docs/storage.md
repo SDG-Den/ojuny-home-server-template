@@ -48,13 +48,11 @@ Share paths are created by `systemd.tmpfiles`.
 
 ## Databases
 
-Two optional engines are provided.
+PostgreSQL and MariaDB are the always-running shared database instances for the
+server. The Databases page manages their database lists; it does not start or
+stop the engines.
 
 ### PostgreSQL
-
-- enable
-- port
-- database list
 
 Each database also creates a same-name PostgreSQL user with database ownership.
 Native services use Unix socket peer authentication, so the service account name
@@ -62,15 +60,14 @@ should match the database name.
 
 ### MariaDB
 
-- enable
-- port
-- database list
-
 Each database creates a same-name MariaDB user with full privileges on that
 database.
 
 Database ports are not opened by the firewall. Native services use the local
 socket.
+
+Hydra uses the shared PostgreSQL instance. Service backends that need a shared
+database should append their database name with `lib.mkAfter`.
 
 ## Backup scope
 

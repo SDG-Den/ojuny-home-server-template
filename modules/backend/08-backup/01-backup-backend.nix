@@ -21,10 +21,10 @@
       );
 
       databaseDumps =
-        lib.optionalString (cfg.databaseDumps && config.ojuny.databases.postgresql.enable) ''
+        lib.optionalString (cfg.databaseDumps && config.services.postgresql.enable) ''
           runuser -u postgres -- ${config.services.postgresql.package}/bin/pg_dumpall > ${cfg.dumpDir}/postgresql.sql
         ''
-        + lib.optionalString (cfg.databaseDumps && config.ojuny.databases.mysql.enable) ''
+        + lib.optionalString (cfg.databaseDumps && config.services.mysql.enable) ''
           ${config.services.mysql.package}/bin/mysqldump --single-transaction --quick --all-databases > ${cfg.dumpDir}/mysql.sql
         '';
 
