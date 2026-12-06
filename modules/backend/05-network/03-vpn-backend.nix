@@ -2,7 +2,7 @@
 
 {
   flake.modules.nixos.system-vpn-backend =
-    { config, lib, ... }:
+    { config, lib, pkgs, ... }:
     let
       cfg = config.ojuny.vpn;
 
@@ -47,7 +47,7 @@
         privateKeyFile = lib.mkOption {
           type = lib.types.str;
           default = "/var/lib/ojuny/wireguard/private.key";
-          description = "WireGuard private key file. Keep it outside the flake.";
+          description = "WireGuard private key file. Generated when missing. Keep it outside the flake.";
         };
 
         openFirewall = lib.mkOption {
@@ -100,6 +100,39 @@
       config = {
         systemd.tmpfiles.rules = lib.mkIf cfg.enable [
           "d /var/lib/ojuny/wireguard 0700 root root -"
+        ];
+
+        systemd.services.ojuny-wireguard-key = lib.mkIf cfg.enable {
+          description = "Generate the WireGuard server key";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "wireguard-${cfg.interface}.service" ];
+          path = [
+            pkgs.coreutils
+            pkgs.wireguard-tools
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            UMask = "0077";
+          };
+          script = ''
+            set -eu
+            key=${lib.escapeShellArg cfg.privateKeyFile}
+            dir="$(dirname "$key")"
+            install -d -m 0700 "$dir"
+            if [ ! -s "$key" ]; then
+              ${pkgs.wireguard-tools}/bin/wg genkey > "$key"
+            fi
+            chmod 0600 "$key"
+            ${pkgs.wireguard-tools}/bin/wg pubkey < "$key" > "$dir/public.key"
+            chmod 0644 "$dir/public.key"
+          '';
+        };
+
+        environment.systemPackages = lib.mkIf cfg.enable [
+          (pkgs.writeShellScriptBin "ojuny-wireguard-pubkey" ''
+            ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg "${builtins.dirOf cfg.privateKeyFile}/public.key"}
+          '')
         ];
 
       networking.wireguard.interfaces.${cfg.interface} = lib.mkIf cfg.enable {

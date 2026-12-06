@@ -138,16 +138,23 @@
         };
         script = ''
           set -eu
+          config_dir=${lib.escapeShellArg configDirPath}
           config=${lib.escapeShellArg "${configDirPath}/ocis.yaml"}
           admin_file=${lib.escapeShellArg "${cfg.stateDir}/secrets/ocis-admin-password"}
           if [ ! -f "$config" ]; then
-            install -d -m 0700 "$(dirname "$config")" "$(dirname "$admin_file")"
+            install -d -m 0700 "$config_dir" "$(dirname "$admin_file")"
+            if [ -d "$config" ]; then
+              rmdir "$config" || {
+                echo "remove the stale directory $config and rerun ocis-init" >&2
+                exit 1
+              }
+            fi
             if [ ! -f "$admin_file" ]; then
               printf '%s\n' "$(openssl rand -hex 16)" > "$admin_file"
               chmod 0600 "$admin_file"
             fi
             ${lib.getExe config.services.ocis.package} init \
-              --config-path "$config" \
+              --config-path "$config_dir" \
               --admin-password "$(cat "$admin_file")" \
               --insecure true
           fi

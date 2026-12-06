@@ -3,7 +3,7 @@
   displayname = "VPN";
   icon = "network-vpn-symbolic";
   order = 30;
-  description = "WireGuard server and clients";
+  description = "WireGuard server and clients. The server key is generated when missing; use ojuny-wireguard-pubkey to print the public key.";
   category = "05-Network";
 */
 
@@ -28,7 +28,7 @@
         # @option widget = "spin"; label = "Listen port"; group = "WireGuard"; min = 1; max = 65535;
         ojuny.vpn.listenPort = 51820;
 
-        # @option widget = "text"; label = "Private key file"; group = "WireGuard"; advanced = true;
+        # @option widget = "text"; label = "Private key file"; group = "WireGuard"; advanced = true; description = "Generated when missing. Print the matching public key with ojuny-wireguard-pubkey.";
         ojuny.vpn.privateKeyFile = "/var/lib/ojuny/wireguard/private.key";
 
         # @option widget = "switch"; label = "Open firewall"; group = "WireGuard";
