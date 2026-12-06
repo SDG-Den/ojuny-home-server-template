@@ -71,6 +71,12 @@
                     description = "Generate a reverse-proxy virtual host when the proxy is enabled.";
                   };
 
+                  localOnly = lib.mkOption {
+                    type = lib.types.bool;
+                    default = false;
+                    description = "Only allow LAN clients through the reverse proxy. Non-LAN clients receive 403.";
+                  };
+
                   upstream = lib.mkOption {
                     type = lib.types.str;
                     default = "";

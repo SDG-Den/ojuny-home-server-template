@@ -6,7 +6,7 @@
     let
       cfg = config.ojuny.media.jellyfin;
       media = config.ojuny.media;
-      jellyseerrBind = if media.expose == "proxy" then "127.0.0.1" else "0.0.0.0";
+      seerrBind = if media.expose == "proxy" then "127.0.0.1" else "0.0.0.0";
     in
     {
       options.ojuny.media.jellyfin = {
@@ -48,40 +48,40 @@
           description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
 
-        jellyseerr = {
+        seerr = {
           enable = lib.mkOption {
             type = lib.types.bool;
             default = false;
-            description = "Run Jellyseerr.";
+            description = "Run Seerr.";
           };
 
           port = lib.mkOption {
             type = lib.types.port;
             default = 5056;
-            description = "Jellyseerr host port.";
+            description = "Seerr host port.";
           };
 
           hostName = lib.mkOption {
             type = lib.types.str;
-            default = "jellyseerr";
+            default = "seerr";
             description = "Subdomain label. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
           };
 
           image = lib.mkOption {
             type = lib.types.str;
-            default = "fallenbagel/jellyseerr:latest";
-            description = "Jellyseerr container image.";
+            default = "ghcr.io/seerr-team/seerr:latest";
+            description = "Seerr container image.";
           };
         };
       };
 
       config = {
-        systemd.tmpfiles.rules = lib.mkIf (cfg.enable || cfg.jellyseerr.enable) [
+        systemd.tmpfiles.rules = lib.mkIf (cfg.enable || cfg.seerr.enable) [
           "d ${media.configRoot}/jellyfin 0775 root media -"
           "d ${media.configRoot}/jellyfin/config 0775 root media -"
           "d ${media.configRoot}/jellyfin/data 0775 root media -"
           "d ${media.root}/cache/jellyfin 0775 root media -"
-          "d ${media.configRoot}/jellyseerr 0775 root media -"
+          "d ${media.configRoot}/seerr 0775 root media -"
         ];
 
         services.jellyfin = lib.mkIf cfg.enable {
@@ -109,25 +109,25 @@
           dashboard.category = "Media";
         };
 
-        virtualisation.docker.enable = lib.mkIf cfg.jellyseerr.enable true;
-        virtualisation.oci-containers.backend = lib.mkIf cfg.jellyseerr.enable "docker";
+        virtualisation.docker.enable = lib.mkIf cfg.seerr.enable true;
+        virtualisation.oci-containers.backend = lib.mkIf cfg.seerr.enable "docker";
 
-        virtualisation.oci-containers.containers.jellyseerr = lib.mkIf cfg.jellyseerr.enable {
-          image = cfg.jellyseerr.image;
-          ports = [ "${jellyseerrBind}:${toString cfg.jellyseerr.port}:5055" ];
-          volumes = [ "${media.configRoot}/jellyseerr:/app/config" ];
+        virtualisation.oci-containers.containers.seerr = lib.mkIf cfg.seerr.enable {
+          image = cfg.seerr.image;
+          ports = [ "${seerrBind}:${toString cfg.seerr.port}:5055" ];
+          volumes = [ "${media.configRoot}/seerr:/app/config" ];
           environment = {
             TZ = config.time.timeZone;
           };
         };
 
-        ojuny.services.jellyseerr = lib.mkIf cfg.jellyseerr.enable {
+        ojuny.services.seerr = lib.mkIf cfg.seerr.enable {
           enable = true;
-          displayName = "Jellyseerr";
+          displayName = "Seerr";
           description = "Media request manager";
-          port = cfg.jellyseerr.port;
+          port = cfg.seerr.port;
           protocol = "http";
-          hostName = cfg.jellyseerr.hostName;
+          hostName = cfg.seerr.hostName;
           expose = media.expose;
           dashboard.category = "Media";
         };

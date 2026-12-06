@@ -1,0 +1,461 @@
+#!/usr/bin/env python3
+import base64
+import http.cookiejar
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", "/var/lib/ojuny/media")
+PASSWORD_FILE = os.environ.get("MEDIA_PASSWORD_FILE", "/var/lib/ojuny/media/admin.env")
+QBIT_PASSWORD_FILE = os.environ.get("QBIT_PASSWORD_FILE", "/var/lib/ojuny/qbittorrent/admin.env")
+INDEXERS = [x.strip() for x in os.environ.get("INDEXERS", "").split(",") if x.strip()]
+
+QBIT_PORT = int(os.environ.get("QBIT_PORT", "8080"))
+PROWLARR_PORT = int(os.environ.get("PROWLARR_PORT", "9696"))
+RADARR_PORT = int(os.environ.get("RADARR_PORT", "7878"))
+SONARR_PORT = int(os.environ.get("SONARR_PORT", "8989"))
+LIDARR_PORT = int(os.environ.get("LIDARR_PORT", "8686"))
+JELLYFIN_PORT = int(os.environ.get("JELLYFIN_PORT", "8096"))
+SEERR_PORT = int(os.environ.get("SEERR_PORT", "5056"))
+
+PROWLARR_DATA = os.environ.get("PROWLARR_DATA", "/var/lib/ojuny/media-config/prowlarr")
+RADARR_DATA = os.environ.get("RADARR_DATA", "/var/lib/ojuny/media-config/radarr")
+SONARR_DATA = os.environ.get("SONARR_DATA", "/var/lib/ojuny/media-config/sonarr")
+LIDARR_DATA = os.environ.get("LIDARR_DATA", "/var/lib/ojuny/media-config/lidarr")
+
+BASE_LOCAL = "127.0.0.1"
+
+
+def enabled(name):
+    return os.environ.get(name, "0") == "1"
+
+
+QBIT_ENABLED = enabled("QBIT_ENABLE")
+PROWLARR_ENABLED = enabled("PROWLARR_ENABLE")
+RADARR_ENABLED = enabled("RADARR_ENABLE")
+SONARR_ENABLED = enabled("SONARR_ENABLE")
+LIDARR_ENABLED = enabled("LIDARR_ENABLE")
+JELLYFIN_ENABLED = enabled("JELLYFIN_ENABLE")
+SEERR_ENABLED = enabled("SEERR_ENABLE")
+
+
+def log(message):
+    print(message, flush=True)
+
+
+def read_env(path, key):
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith(key + "="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def http(url, method="GET", data=None, headers=None, opener=None, timeout=10):
+    body = None
+    request_headers = dict(headers or {})
+    if data is not None:
+        body = json.dumps(data).encode("utf-8")
+        request_headers.setdefault("Content-Type", "application/json")
+    request = urllib.request.Request(url, data=body, headers=request_headers, method=method)
+    try:
+        with (opener or urllib.request).urlopen(request, timeout=timeout) as response:
+            raw = response.read()
+            if not raw:
+                return response.status, None
+            try:
+                return response.status, json.loads(raw)
+            except json.JSONDecodeError:
+                return response.status, raw.decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as error:
+        raw = error.read().decode("utf-8", errors="replace")
+        return error.code, raw
+    except Exception as error:  # noqa: BLE001
+        return None, str(error)
+
+
+def wait(url, name, opener=None):
+    for _ in range(90):
+        status, _ = http(url, opener=opener, timeout=3)
+        if status is not None and status < 500:
+            return True
+        time.sleep(2)
+    log("warning: {} did not become reachable at {}".format(name, url))
+    return False
+
+
+def api_key(data_dir):
+    config = os.path.join(data_dir, "config.xml")
+    try:
+        with open(config, "r", encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        return ""
+    match = re.search(r"<ApiKey>([^<]+)</ApiKey>", text)
+    return match.group(1) if match else ""
+
+
+def arr_base(port):
+    return "http://{}:{}".format(BASE_LOCAL, port)
+
+
+def add_root(base, key, path):
+    status, data = http(base + "/api/v3/rootfolder", headers={"X-Api-Key": key})
+    if status == 200 and isinstance(data, list):
+        if any(item.get("path") == path for item in data):
+            log("root folder already present on {}: {}".format(base, path))
+            return
+    status, body = http(
+        base + "/api/v3/rootfolder",
+        method="POST",
+        headers={"X-Api-Key": key},
+        data={"path": path},
+    )
+    if status in (200, 201, 202):
+        log("root folder added on {}: {}".format(base, path))
+    else:
+        log("warning: root folder on {} failed: {} {}".format(base, status, body))
+
+
+def add_download_client(base, key, qbt_password, category):
+    status, schema = http(base + "/api/v3/downloadclient/schema", headers={"X-Api-Key": key})
+    if status != 200 or not isinstance(schema, list):
+        log("warning: download client schema unavailable on {}: {}".format(base, status))
+        return
+    template = next((item for item in schema if item.get("implementation") == "QBittorrent"), None)
+    if template is None:
+        log("warning: qBittorrent download client schema missing on {}".format(base))
+        return
+    values = {
+        "host": BASE_LOCAL,
+        "port": QBIT_PORT,
+        "useSsl": False,
+        "username": "admin",
+        "password": qbt_password,
+        "category": category,
+    }
+    for field in template.get("fields", []):
+        if field.get("name") in values:
+            field["value"] = values[field["name"]]
+    template["enable"] = True
+    template["name"] = "qBittorrent"
+    template["priority"] = 1
+    status, body = http(
+        base + "/api/v3/downloadclient",
+        method="POST",
+        headers={"X-Api-Key": key},
+        data=template,
+    )
+    if status in (200, 201, 202):
+        log("download client added on {}".format(base))
+    else:
+        log("warning: download client on {} failed: {} {}".format(base, status, body))
+
+
+def add_prowlarr_applications(prowlarr_key):
+    base = arr_base(PROWLARR_PORT)
+    status, schema = http(
+        base + "/api/v1/applications/schema", headers={"X-Api-Key": prowlarr_key}
+    )
+    if status != 200 or not isinstance(schema, list):
+        log("warning: Prowlarr application schema unavailable: {}".format(status))
+        return
+    apps = []
+    if RADARR_ENABLED:
+        apps.append(("Radarr", arr_base(RADARR_PORT), api_key(RADARR_DATA)))
+    if SONARR_ENABLED:
+        apps.append(("Sonarr", arr_base(SONARR_PORT), api_key(SONARR_DATA)))
+    if LIDARR_ENABLED:
+        apps.append(("Lidarr", arr_base(LIDARR_PORT), api_key(LIDARR_DATA)))
+    status, existing = http(
+        base + "/api/v1/applications", headers={"X-Api-Key": prowlarr_key}
+    )
+    existing_names = {item.get("name") for item in existing} if isinstance(existing, list) else set()
+    for implementation, app_base, key in apps:
+        if not key or implementation in existing_names:
+            continue
+        template = next(
+            (item for item in schema if item.get("implementation") == implementation),
+            None,
+        )
+        if template is None:
+            log("warning: Prowlarr application schema missing for {}".format(implementation))
+            continue
+        values = {
+            "prowlarrUrl": base,
+            "baseUrl": app_base,
+            "apiKey": key,
+        }
+        for field in template.get("fields", []):
+            if field.get("name") in values:
+                field["value"] = values[field["name"]]
+        template["name"] = implementation
+        template["syncLevel"] = "fullSync"
+        status, body = http(
+            base + "/api/v1/applications",
+            method="POST",
+            headers={"X-Api-Key": prowlarr_key},
+            data=template,
+        )
+        if status in (200, 201, 202):
+            log("Prowlarr application added: {}".format(implementation))
+        else:
+            log("warning: Prowlarr application {} failed: {} {}".format(implementation, status, body))
+
+
+def add_prowlarr_indexers(prowlarr_key):
+    base = arr_base(PROWLARR_PORT)
+    status, schema = http(base + "/api/v1/indexer/schema", headers={"X-Api-Key": prowlarr_key})
+    if status != 200 or not isinstance(schema, list):
+        log("warning: Prowlarr indexer schema unavailable: {}".format(status))
+        return
+    status, existing = http(base + "/api/v1/indexer", headers={"X-Api-Key": prowlarr_key})
+    existing_names = {
+        (item.get("name") or "").lower() for item in existing
+    } if isinstance(existing, list) else set()
+    for wanted in INDEXERS:
+        if wanted.lower() in existing_names:
+            continue
+        candidates = [
+            item
+            for item in schema
+            if (item.get("definitionName") or "").lower() == wanted.lower()
+            or (item.get("name") or "").lower() == wanted.lower()
+        ]
+        if not candidates:
+            log("warning: Prowlarr indexer definition not found: {}".format(wanted))
+            continue
+        template = candidates[0]
+        template["name"] = wanted
+        template["enable"] = True
+        status, body = http(
+            base + "/api/v1/indexer",
+            method="POST",
+            headers={"X-Api-Key": prowlarr_key},
+            data=template,
+        )
+        if status in (200, 201, 202):
+            log("Prowlarr indexer added: {}".format(wanted))
+        else:
+            log("warning: Prowlarr indexer {} failed: {} {}".format(wanted, status, body))
+
+
+def jellyfin_setup(password, opener):
+    base = "http://{}:{}".format(BASE_LOCAL, JELLYFIN_PORT)
+    if not wait(base + "/System/Info/Public", "Jellyfin"):
+        return None
+    status, info = http(base + "/System/Info/Public")
+    completed = isinstance(info, dict) and info.get("StartupWizardCompleted")
+    if not completed:
+        status, body = http(
+            base + "/Startup/User",
+            method="POST",
+            data={"Name": "admin", "Password": password},
+        )
+        if status not in (200, 204):
+            log("warning: Jellyfin startup user failed: {} {}".format(status, body))
+        http(
+            base + "/Startup/RemoteAccess",
+            method="POST",
+            data={"EnableRemoteAccess": True, "EnableAutomaticPortMapping": False},
+        )
+        http(base + "/Startup/Complete", method="POST")
+    auth_headers = {
+        "X-Emby-Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"'
+    }
+    status, session = http(
+        base + "/Users/AuthenticateByName",
+        method="POST",
+        headers=auth_headers,
+        data={"Username": "admin", "Pw": password},
+    )
+    if status != 200 or not isinstance(session, dict):
+        log("warning: Jellyfin authentication failed: {} {}".format(status, session))
+        return None
+    token = session.get("AccessToken", "")
+    if not token:
+        log("warning: Jellyfin returned no access token")
+        return None
+    headers = {"X-Emby-Token": token}
+    libraries = [
+        ("Movies", "movies", os.path.join(MEDIA_ROOT, "movies")),
+        ("TV Shows", "tvshows", os.path.join(MEDIA_ROOT, "tv")),
+        ("Music", "music", os.path.join(MEDIA_ROOT, "music")),
+    ]
+    for name, kind, path in libraries:
+        query = urllib.parse.urlencode(
+            {"name": name, "collectionType": kind, "paths": path, "refreshLibrary": "true"}
+        )
+        status, body = http(
+            base + "/Library/VirtualFolders?" + query,
+            method="POST",
+            headers=headers,
+        )
+        if status in (200, 204):
+            log("Jellyfin library ensured: {}".format(name))
+        elif status == 400 and "already" in str(body).lower():
+            log("Jellyfin library already present: {}".format(name))
+        else:
+            log("warning: Jellyfin library {} failed: {} {}".format(name, status, body))
+    http(base + "/Auth/Keys?App=OjunySeerr", method="POST", headers=headers)
+    status, keys = http(base + "/Auth/Keys", headers=headers)
+    key = token
+    if status == 200 and isinstance(keys, list):
+        for item in keys:
+            if item.get("AppName") == "OjunySeerr" and item.get("AccessToken"):
+                key = item["AccessToken"]
+                break
+    return {"base": base, "token": token, "apiKey": key}
+
+
+def seerr_setup(password, jellyfin):
+    if jellyfin is None:
+        log("warning: Seerr setup skipped because Jellyfin setup failed")
+        return
+    base = "http://{}:{}".format(BASE_LOCAL, SEERR_PORT)
+    if not wait(base + "/api/v1/status", "Seerr"):
+        return
+    cookie_jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
+    status, body = http(
+        base + "/api/v1/auth/jellyfin",
+        method="POST",
+        data={"username": "admin", "password": password},
+        opener=opener,
+    )
+    if status not in (200, 201, 204):
+        log("warning: Seerr Jellyfin login failed; complete Seerr setup manually: {} {}".format(status, body))
+        return
+    log("Seerr Jellyfin login succeeded")
+    status, body = http(
+        base + "/api/v1/settings/jellyfin",
+        method="POST",
+        data={
+            "hostname": jellyfin["base"],
+            "apiKey": jellyfin["apiKey"],
+            "adminUser": "admin",
+        },
+        opener=opener,
+    )
+    if status in (200, 201, 204):
+        log("Seerr Jellyfin settings saved")
+    else:
+        log("warning: Seerr Jellyfin settings failed: {} {}".format(status, body))
+    radarr_key = api_key(RADARR_DATA)
+    sonarr_key = api_key(SONARR_DATA)
+    if radarr_key:
+        status, body = http(
+            base + "/api/v1/settings/radarr",
+            method="POST",
+            data={
+                "name": "Radarr",
+                "hostname": BASE_LOCAL,
+                "port": RADARR_PORT,
+                "apiKey": radarr_key,
+                "useSsl": False,
+                "baseUrl": "",
+                "activeProfileId": 1,
+                "activeProfileName": "Any",
+                "activeDirectory": os.path.join(MEDIA_ROOT, "movies"),
+                "is4k": False,
+                "minimumAvailability": "released",
+                "tags": [],
+            },
+            opener=opener,
+        )
+        if status in (200, 201, 204):
+            log("Seerr Radarr settings saved")
+        else:
+            log("warning: Seerr Radarr settings failed: {} {}".format(status, body))
+    if sonarr_key:
+        status, body = http(
+            base + "/api/v1/settings/sonarr",
+            method="POST",
+            data={
+                "name": "Sonarr",
+                "hostname": BASE_LOCAL,
+                "port": SONARR_PORT,
+                "apiKey": sonarr_key,
+                "useSsl": False,
+                "baseUrl": "",
+                "activeProfileId": 1,
+                "activeProfileName": "Any",
+                "activeDirectory": os.path.join(MEDIA_ROOT, "tv"),
+                "is4k": False,
+                "languageProfileId": 1,
+                "tags": [],
+            },
+            opener=opener,
+        )
+        if status in (200, 201, 204):
+            log("Seerr Sonarr settings saved")
+        else:
+            log("warning: Seerr Sonarr settings failed: {} {}".format(status, body))
+
+
+def main():
+    password = read_env(PASSWORD_FILE, "MEDIA_ADMIN_PASSWORD")
+    qbt_password = read_env(QBIT_PASSWORD_FILE, "QBITTORRENT_PASSWORD")
+    if not password:
+        log("warning: missing MEDIA_ADMIN_PASSWORD in {}".format(PASSWORD_FILE))
+    if not qbt_password:
+        log("warning: missing QBITTORRENT_PASSWORD in {}".format(QBIT_PASSWORD_FILE))
+
+    if QBIT_ENABLED:
+        wait(arr_base(QBIT_PORT) + "/api/v2/app/version", "qBittorrent")
+    if PROWLARR_ENABLED:
+        wait(arr_base(PROWLARR_PORT) + "/ping", "Prowlarr")
+    if RADARR_ENABLED:
+        wait(arr_base(RADARR_PORT) + "/ping", "Radarr")
+    if SONARR_ENABLED:
+        wait(arr_base(SONARR_PORT) + "/ping", "Sonarr")
+    if LIDARR_ENABLED:
+        wait(arr_base(LIDARR_PORT) + "/ping", "Lidarr")
+
+    apps = []
+    if RADARR_ENABLED:
+        apps.append((RADARR_PORT, RADARR_DATA, os.path.join(MEDIA_ROOT, "movies")))
+    if SONARR_ENABLED:
+        apps.append((SONARR_PORT, SONARR_DATA, os.path.join(MEDIA_ROOT, "tv")))
+    if LIDARR_ENABLED:
+        apps.append((LIDARR_PORT, LIDARR_DATA, os.path.join(MEDIA_ROOT, "music")))
+
+    for port, data_dir, path in apps:
+        key = api_key(data_dir)
+        if key:
+            add_root(arr_base(port), key, path)
+
+    if QBIT_ENABLED:
+        for port, data_dir, category in (
+            (RADARR_PORT, RADARR_DATA, "radarr"),
+            (SONARR_PORT, SONARR_DATA, "sonarr"),
+            (LIDARR_PORT, LIDARR_DATA, "lidarr"),
+        ):
+            if not any(port == app[0] for app in apps):
+                continue
+            key = api_key(data_dir)
+            if key:
+                add_download_client(arr_base(port), key, qbt_password, category)
+
+    if PROWLARR_ENABLED:
+        prowlarr_key = api_key(PROWLARR_DATA)
+        if prowlarr_key:
+            add_prowlarr_applications(prowlarr_key)
+            add_prowlarr_indexers(prowlarr_key)
+
+    jellyfin = jellyfin_setup(password, None) if JELLYFIN_ENABLED else None
+    if SEERR_ENABLED:
+        seerr_setup(password, jellyfin)
+    log("media provisioning finished")
+
+
+if __name__ == "__main__":
+    main()

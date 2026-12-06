@@ -29,8 +29,9 @@ Pi-hole is not exposed on port 53. It is an internal service.
 | Service | Default | Port | Notes |
 | --- | --- | --- | --- |
 | Docker | off | 2375/2376 local | Docker widget and OCI containers |
-| Glances | off | 61208 | Host resource monitoring |
-| Uptime Kuma | off | 3001 | Service availability monitoring |
+| Glances | off | 61208 | Lightweight host overview |
+| Prometheus | off | 9090 | Metrics and alert rules |
+| Grafana | off | 3002 | Dashboards and alerting |
 | ownCloud Infinite Scale | off | 9200 | Native `services.ocis`; generated config and secrets |
 | Collabora Online | off | 9980 internal | Office integration with ownCloud |
 
@@ -54,13 +55,14 @@ Cache precedence:
 
 | Service | Default | Port | Notes |
 | --- | --- | --- | --- |
+| qBittorrent | off | 8080 | Download client |
 | Prowlarr | off | 9696 | Indexer manager |
 | Bazarr | off | 6767 | Subtitle manager |
 | Radarr | off | 7878 | Movies |
 | Sonarr | off | 8989 | TV shows |
 | Lidarr | off | 8686 | Music |
 | Jellyfin | off | 8096 | Media server |
-| Jellyseerr | off | 5056 | Request manager container |
+| Seerr | off | 5056 | Request manager container |
 
 Media services share:
 
@@ -68,6 +70,12 @@ Media services share:
 - downloads root, default `/var/lib/ojuny/media/downloads`
 - config root, default `/var/lib/ojuny/media-config`
 - a `media` group
+
+When `ojuny.media.integrate` is on, the provisioning service creates root
+folders, adds qBittorrent as the download client, connects Prowlarr to
+Radarr/Sonarr/Lidarr, seeds the configured public indexers, and configures
+Jellyfin and Seerr where their APIs allow. Credential-based indexers stay
+manual.
 
 The media library is excluded from server backups; the config root is included.
 

@@ -13,7 +13,10 @@
   flake.modules.nixos.media-stack =
     { config, ... }:
     {
-      imports = [ self.modules.nixos.media-stack-backend ];
+      imports = [
+        self.modules.nixos.media-stack-backend
+        self.modules.nixos.media-provision-backend
+      ];
 
       config = {
         # @option widget = "text"; label = "Media root"; group = "Paths"; description = "Library and download root. Use a mounted data disk or share.";
@@ -22,11 +25,27 @@
         # @option widget = "text"; label = "Config root"; group = "Paths";
         ojuny.media.configRoot = "/var/lib/ojuny/media-config";
 
-        # @option widget = "text"; label = "Downloads"; group = "Paths";
-        ojuny.media.downloads = "/var/lib/ojuny/media/downloads";
+        # @option widget = "text"; label = "Downloads"; group = "Paths"; description = "Downloads root. qBittorrent writes here.";
+        ojuny.media.downloadRoot = "/var/lib/ojuny/media/downloads";
 
         # @option widget = "dropdown"; label = "Exposure"; group = "Media"; choices = [ "proxy" "direct" ]; description = "Proxy requires the reverse proxy page to be enabled.";
         ojuny.media.expose = "proxy";
+
+        # @option widget = "switch"; label = "Auto-integrate stack"; group = "Integration"; description = "Create root folders, add qBittorrent as the download client, connect Prowlarr, seed public indexers, and configure Jellyfin/Seerr where possible.";
+        ojuny.media.integrate = true;
+
+        # @option widget = "list"; label = "Public indexers"; itemLabel = "Indexer"; addLabel = "Add indexer"; group = "Integration"; description = "Prowlarr public indexer definition names. Credential-based indexers stay manual.";
+        ojuny.media.indexers = [
+          "1337x"
+          "The Pirate Bay"
+          "YTS"
+          "EZTV"
+          "TorrentGalaxy"
+          "LimeTorrents"
+          "Internet Archive"
+          "Academic Torrents"
+          "Nyaa"
+        ];
 
         # @option widget = "switch"; label = "Prowlarr"; group = "Prowlarr";
         ojuny.media.prowlarr.enable = false;
