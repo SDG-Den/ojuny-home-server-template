@@ -6,15 +6,8 @@
     let
       cfg = config.ojuny.office;
       owncloud = config.ojuny.owncloud;
-      secretsFile =
-        if owncloud.secretsFile != "" then
-          owncloud.secretsFile
-        else
-          "${owncloud.stateDir}/secrets/ocis.env";
       serviceDomain = "${config.networking.hostName}.${config.ojuny.domain}";
       ocisUrl = config.services.ocis.url;
-      ocisConfigDir =
-        if owncloud.configDir != null then owncloud.configDir else "${owncloud.stateDir}/config";
       collaboraUrl = "http://${cfg.collaboraHostName}.${serviceDomain}";
       wopiUrl = "http://${cfg.wopiHostName}.${serviceDomain}";
       csp = ''
@@ -130,38 +123,14 @@
         PROXY_CSP_CONFIG_FILE_LOCATION = "/etc/ocis/csp.yaml";
         COLLABORA_DOMAIN = "${cfg.collaboraHostName}.${serviceDomain}";
         FRONTEND_APP_HANDLER_SECURE_VIEW_APP_ADDR = "com.owncloud.api.collaboration.CollaboraOnline";
-      };
-
-      systemd.services.ocis-collaboration = lib.mkIf cfg.enable {
-        description = "ownCloud Infinite Scale collaboration service";
-        after = [ "ocis.service" ] ++ lib.optional owncloud.generateSecrets "ocis-secrets.service";
-        requires = [ "ocis.service" ] ++ lib.optional owncloud.generateSecrets "ocis-secrets.service";
-        wantedBy = [ "multi-user.target" ];
-        environment = {
-          OCIS_URL = ocisUrl;
-          OCIS_CONFIG_DIR = ocisConfigDir;
-          OCIS_BASE_DATA_PATH = owncloud.stateDir;
-          OCIS_REVA_GATEWAY = "com.owncloud.api.gateway";
-          MICRO_REGISTRY_ADDRESS = "127.0.0.1:9233";
-          COLLABORATION_GRPC_ADDR = "127.0.0.1:9301";
-          COLLABORATION_HTTP_ADDR = "127.0.0.1:${toString cfg.wopiPort}";
-          COLLABORATION_APP_NAME = "CollaboraOnline";
-          COLLABORATION_APP_PRODUCT = "Collabora";
-          COLLABORATION_APP_ADDR = collaboraUrl;
-          COLLABORATION_APP_INSECURE = "true";
-          COLLABORATION_WOPI_SRC = wopiUrl;
-          COLLABORATION_LOG_LEVEL = "info";
-        };
-        serviceConfig = {
-          ExecStart = "${lib.getExe config.services.ocis.package} collaboration server";
-          EnvironmentFile =
-            lib.optional (owncloud.environmentFile != null) owncloud.environmentFile
-            ++ lib.optional owncloud.generateSecrets secretsFile;
-          User = "ocis";
-          Group = "ocis";
-          Restart = "always";
-          StateDirectory = "ojuny/ocis";
-        };
+        COLLABORATION_GRPC_ADDR = "127.0.0.1:9301";
+        COLLABORATION_HTTP_ADDR = "127.0.0.1:${toString cfg.wopiPort}";
+        COLLABORATION_APP_NAME = "CollaboraOnline";
+        COLLABORATION_APP_PRODUCT = "Collabora";
+        COLLABORATION_APP_ADDR = collaboraUrl;
+        COLLABORATION_APP_INSECURE = "true";
+        COLLABORATION_WOPI_SRC = wopiUrl;
+        COLLABORATION_LOG_LEVEL = "info";
       };
 
       ojuny.services.collabora = lib.mkIf cfg.enable {
