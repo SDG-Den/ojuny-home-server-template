@@ -13,6 +13,8 @@
           "${owncloud.stateDir}/secrets/ocis.env";
       serviceDomain = "${config.networking.hostName}.${config.ojuny.domain}";
       ocisUrl = config.services.ocis.url;
+      ocisConfigDir =
+        if owncloud.configDir != null then owncloud.configDir else "${owncloud.stateDir}/config";
       collaboraUrl = "http://${cfg.collaboraHostName}.${serviceDomain}";
       wopiUrl = "http://${cfg.wopiHostName}.${serviceDomain}";
       csp = ''
@@ -137,6 +139,8 @@
         wantedBy = [ "multi-user.target" ];
         environment = {
           OCIS_URL = ocisUrl;
+          OCIS_CONFIG_DIR = ocisConfigDir;
+          OCIS_BASE_DATA_PATH = owncloud.stateDir;
           OCIS_REVA_GATEWAY = "com.owncloud.api.gateway";
           MICRO_REGISTRY_ADDRESS = "127.0.0.1:9233";
           COLLABORATION_GRPC_ADDR = "127.0.0.1:9301";
@@ -156,7 +160,7 @@
           User = "ocis";
           Group = "ocis";
           Restart = "always";
-          StateDirectory = "ocis";
+          StateDirectory = "ojuny/ocis";
         };
       };
 
