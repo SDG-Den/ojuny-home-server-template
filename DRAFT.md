@@ -27,7 +27,7 @@ ojuny-home-server-template/
     03-services/             optional service pages
     04-storage/              disks, pools and shares
     05-network/              DNS, proxy, VPN and firewall
-    06-media/                ARR stack, Jellyfin and Jellyseerr
+    06-media/                ARR stack, Jellyfin and Seerr
     07-build/                Hydra and nix-cache-discovery
     08-backup/               backup targets and schedules
     09-panel/                web panel and dashboard
@@ -59,7 +59,7 @@ Everything else in this document is optional and disabled by default.
 - `nix-connect` for LAN device management and pairing. This is the planned
   default-on exception to the optional-service rule when the template is
   implemented.
-- ARR stack with Jellyfin and Jellyseerr.
+- ARR stack with Jellyfin and Seerr.
 - NFS shares with a generated Ojuny patch that enables them on a user's device.
 - ownCloud Infinite Scale for cloud storage.
 - Automatic backup with retention and scope.
@@ -88,7 +88,7 @@ Everything else in this document is optional and disabled by default.
 ### Media
 
 - ARR stack with a web page per service.
-- Jellyfin and Jellyseerr wired to the same library and indexers.
+- Jellyfin and Seerr wired to the same library and indexers.
 - Optional hardware transcoding when the GPU supports it.
 - Storage paths owned by the media service accounts.
 - No bundled media and no indexer credentials in tracked files.

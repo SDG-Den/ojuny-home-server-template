@@ -1,0 +1,134 @@
+{ ... }:
+
+{
+  flake.modules.nixos.media-provision-backend =
+    { config, lib, pkgs, ... }:
+    let
+      cfg = config.ojuny.media;
+      downloads = cfg.downloads;
+    in
+    {
+      options.ojuny.media = {
+        integrate = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Provision the media stack through the service APIs.";
+        };
+
+        indexers = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "1337x"
+            "The Pirate Bay"
+            "YTS"
+            "EZTV"
+            "TorrentGalaxy"
+            "LimeTorrents"
+            "Internet Archive"
+            "Academic Torrents"
+            "Nyaa"
+          ];
+          description = "Public Prowlarr indexers to add. Credential-based indexers stay manual.";
+        };
+
+        adminPasswordFile = lib.mkOption {
+          type = lib.types.str;
+          default = "/var/lib/ojuny/media/admin.env";
+          description = "File containing MEDIA_ADMIN_PASSWORD. Print or change it with ojuny-server.";
+        };
+      };
+
+      config = {
+        users.users = lib.mkMerge [
+          (lib.mkIf cfg.movies.enable { radarr.extraGroups = [ "media" ]; })
+          (lib.mkIf cfg.shows.enable { sonarr.extraGroups = [ "media" ]; })
+          (lib.mkIf cfg.music.enable { lidarr.extraGroups = [ "media" ]; })
+          (lib.mkIf downloads.enable { qbittorrent.extraGroups = [ "media" ]; })
+          (lib.mkIf cfg.jellyfin.enable { jellyfin.extraGroups = [ "media" ]; })
+        ];
+
+        systemd.tmpfiles.rules = lib.mkIf cfg.integrate [
+          "d ${cfg.root}/movies 0775 root media -"
+          "d ${cfg.root}/tv 0775 root media -"
+          "d ${cfg.root}/music 0775 root media -"
+        ];
+
+        systemd.services.ojuny-media-secrets = lib.mkIf cfg.integrate {
+          description = "Generate the media admin password";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "ojuny-media-provision.service" ];
+          path = [
+            pkgs.coreutils
+            pkgs.gnugrep
+            pkgs.openssl
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            UMask = "0077";
+          };
+          script = ''
+            set -eu
+            file=${lib.escapeShellArg cfg.adminPasswordFile}
+            install -d -m 0700 "$(dirname "$file")"
+            touch "$file"
+            chmod 0600 "$file"
+            if ! grep -q '^MEDIA_ADMIN_PASSWORD=' "$file"; then
+              printf 'MEDIA_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" >> "$file"
+            fi
+          '';
+        };
+
+        systemd.services.ojuny-media-provision = lib.mkIf cfg.integrate {
+          description = "Provision the media stack";
+          wantedBy = [ "multi-user.target" ];
+          requires = [ "ojuny-media-secrets.service" ];
+          after = [
+            "ojuny-media-secrets.service"
+            "qbittorrent.service"
+            "prowlarr.service"
+            "radarr.service"
+            "sonarr.service"
+            "lidarr.service"
+            "jellyfin.service"
+            "docker-seerr.service"
+          ];
+          path = [
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.jq
+            pkgs.python3
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          environment = {
+            MEDIA_ROOT = cfg.root;
+            MEDIA_PASSWORD_FILE = cfg.adminPasswordFile;
+            INDEXERS = lib.concatStringsSep "," cfg.indexers;
+            QBIT_ENABLE = if downloads.enable then "1" else "0";
+            QBIT_PORT = toString downloads.port;
+            QBIT_PASSWORD_FILE = downloads.passwordFile;
+            PROWLARR_ENABLE = if cfg.prowlarr.enable then "1" else "0";
+            PROWLARR_PORT = toString cfg.prowlarr.port;
+            PROWLARR_DATA = "${cfg.configRoot}/prowlarr";
+            RADARR_ENABLE = if cfg.movies.enable then "1" else "0";
+            RADARR_PORT = toString cfg.movies.port;
+            RADARR_DATA = "${cfg.configRoot}/radarr";
+            SONARR_ENABLE = if cfg.shows.enable then "1" else "0";
+            SONARR_PORT = toString cfg.shows.port;
+            SONARR_DATA = "${cfg.configRoot}/sonarr";
+            LIDARR_ENABLE = if cfg.music.enable then "1" else "0";
+            LIDARR_PORT = toString cfg.music.port;
+            LIDARR_DATA = "${cfg.configRoot}/lidarr";
+            JELLYFIN_ENABLE = if cfg.jellyfin.enable then "1" else "0";
+            JELLYFIN_PORT = "8096";
+            SEERR_ENABLE = if cfg.jellyfin.seerr.enable then "1" else "0";
+            SEERR_PORT = toString cfg.jellyfin.seerr.port;
+          };
+          script = "${pkgs.python3}/bin/python3 ${./media-provision.py}";
+        };
+      };
+    };
+}

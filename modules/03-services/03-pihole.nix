@@ -3,7 +3,7 @@
   displayname = "Pi-hole";
   icon = "network-server-symbolic";
   order = 30;
-  description = "Internal ad-blocking DNS. dnsmasq stays the LAN DNS server and forwards to Pi-hole when enabled. The web password is generated when missing; rotate it with ojuny-pihole-rotate-password.";
+  description = "Internal ad-blocking DNS. dnsmasq stays the LAN DNS server and forwards to Pi-hole when enabled. Print the web password with ojuny-pihole-password; rotate it with ojuny-pihole-rotate-password.";
   category = "03-Services";
 */
 
@@ -37,10 +37,10 @@
         # @option widget = "text"; label = "Data directory"; group = "Pi-hole"; advanced = true;
         ojuny.pihole.dataDir = "/var/lib/ojuny/pihole";
 
-        # @option widget = "text"; label = "Password env file"; group = "Pi-hole"; advanced = true; description = "Generated when missing. Rotate with ojuny-pihole-rotate-password.";
+        # @option widget = "text"; label = "Password env file"; group = "Pi-hole"; advanced = true; description = "File containing FTLCONF_webserver_api_password=... Print it with ojuny-pihole-password. Generated when missing.";
         ojuny.pihole.passwordFile = "/var/lib/ojuny/pihole/pihole.env";
 
-        # @option widget = "switch"; label = "Generate password"; group = "Pi-hole";
+        # @option widget = "switch"; label = "Generate password"; group = "Pi-hole"; description = "Generate a random web password when the file is missing. Disable when you supply the file yourself.";
         ojuny.pihole.generatePassword = true;
       };
     };

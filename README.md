@@ -20,10 +20,10 @@ it.
 - Optional WireGuard VPN.
 - Data mounts, NFS and SMB shares, PostgreSQL and MariaDB.
 - Restic server backups and a restic REST endpoint for client `/home` backups.
-- Optional Docker, Glance/Uptime Kuma monitoring, ownCloud and Collabora.
+- Optional Docker, Glances, Prometheus/Grafana monitoring, ownCloud and Collabora.
 - Optional Hydra and LAN cache.
 - Optional media stack: Prowlarr, Bazarr, Radarr, Sonarr, Lidarr, Jellyfin and
-  Jellyseerr.
+  Seerr.
 
 ## Layout
 

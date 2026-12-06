@@ -35,12 +35,14 @@
       self.modules.nixos.system-office
       self.modules.nixos.system-hydra
       self.modules.nixos.system-cache
+      self.modules.nixos.media-downloads
       self.modules.nixos.media-stack
       self.modules.nixos.media-movies
       self.modules.nixos.media-shows
       self.modules.nixos.media-music
       self.modules.nixos.media-jellyfin
       self.modules.nixos.system-extra-daemons
+      self.modules.nixos.system-ojuny-server
     ];
   };
 }

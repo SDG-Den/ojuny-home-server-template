@@ -20,7 +20,7 @@
           description = "Service configuration and metadata root.";
         };
 
-        downloads = lib.mkOption {
+        downloadRoot = lib.mkOption {
           type = lib.types.str;
           default = "/var/lib/ojuny/media/downloads";
           description = "Downloads root.";
@@ -81,7 +81,7 @@
 
         systemd.tmpfiles.rules = [
           "d ${cfg.root} 0775 root media -"
-          "d ${cfg.downloads} 0775 root media -"
+          "d ${cfg.downloadRoot} 0775 root media -"
           "d ${cfg.configRoot} 0775 root media -"
         ];
 

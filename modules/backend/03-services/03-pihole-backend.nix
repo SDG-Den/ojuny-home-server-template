@@ -57,13 +57,13 @@
         passwordFile = lib.mkOption {
           type = lib.types.str;
           default = "/var/lib/ojuny/pihole/pihole.env";
-          description = "Environment file containing FTLCONF_webserver_api_password=... for the Pi-hole web UI.";
+          description = "Environment file containing FTLCONF_webserver_api_password=... for the Pi-hole web UI. Print it with ojuny-pihole-password.";
         };
 
         generatePassword = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Generate the Pi-hole web password when the environment file is missing.";
+          description = "Generate the Pi-hole web password when the environment file is missing. Disable when you supply the file yourself.";
         };
       };
 
@@ -163,15 +163,29 @@
         '';
       };
 
-      environment.systemPackages = lib.mkIf (cfg.enable && cfg.generatePassword) [
-        (pkgs.writeShellScriptBin "ojuny-pihole-rotate-password" ''
+      environment.systemPackages = lib.mkIf cfg.enable (
+        [
+          (pkgs.writeShellApplication {
+            name = "ojuny-pihole-password";
+            runtimeInputs = [ pkgs.gnused pkgs.sudo ];
+            text = ''
+              set -euo pipefail
+              file=${lib.escapeShellArg cfg.passwordFile}
+              if [ "$(id -u)" -ne 0 ]; then
+                exec sudo sed -n 's/^FTLCONF_webserver_api_password=//p' "$file"
+              fi
+              exec sed -n 's/^FTLCONF_webserver_api_password=//p' "$file"
+            '';
+          })
+        ]
+        ++ lib.optional cfg.generatePassword (pkgs.writeShellScriptBin "ojuny-pihole-rotate-password" ''
           set -euo pipefail
           if [ "$(id -u)" -ne 0 ]; then
             exec sudo systemctl start ojuny-pihole-rotate-password.service
           fi
           exec systemctl start ojuny-pihole-rotate-password.service
         '')
-      ];
+      );
 
       ojuny.services.pihole = lib.mkIf cfg.enable {
         enable = true;

@@ -46,6 +46,10 @@ also gets a public vhost. When `ojuny.proxy.tls` is true, public vhosts are
 served over HTTPS with Caddy automatic TLS. Set `ojuny.proxy.acmeEmail` for
 ACME registration.
 
+A service with `proxy.localOnly = true` is restricted to `ojuny.proxy.localCidrs`
+(default RFC1918 ranges). Non-LAN clients receive `403`. This is used for
+Prometheus and Grafana by default.
+
 The proxy backend maps each vhost to its internal upstream. Services with
 `expose = "direct"` are opened on the primary network interface instead.
 
@@ -102,13 +106,17 @@ Service ports are derived from `ojuny.services`:
 | 53 | dnsmasq |
 | 80/443 | Caddy |
 | 3000 | Hydra |
-| 3001 | Uptime Kuma |
+| 3002 | Grafana |
 | 5000 | `nix-serve-ng` |
 | 5055 | `nix-cache-discovery` |
 | 5060/5061 | `nix-connect` |
 | 5335 | Pi-hole DNS, localhost only |
 | 61208 | Glances |
+| 8080 | qBittorrent |
 | 8081 | Pi-hole web UI |
 | 8082 | Homepage |
 | 8787 | `nix-web-gui` |
+| 9090 | Prometheus |
+| 9100 | node exporter |
+| 9115 | blackbox exporter |
 | 51820/UDP | WireGuard |

@@ -20,6 +20,19 @@
         else
           "http://127.0.0.1:${toString service.port}";
 
+      proxyConfig =
+        service:
+        if service.proxy.localOnly then
+          ''
+            @ojuny_local remote_ip ${lib.concatStringsSep " " cfg.localCidrs}
+            handle @ojuny_local {
+              reverse_proxy ${upstream service}
+            }
+            respond 403
+          ''
+        else
+          "reverse_proxy ${upstream service}";
+
       internalHost = service: "${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}";
 
       internalVhosts = lib.mapAttrs' (
@@ -27,7 +40,7 @@
         lib.nameValuePair (internalHost service) {
           hostName = "http://${internalHost service}";
           listenAddresses = [ ":80" ];
-          extraConfig = "reverse_proxy ${upstream service}";
+          extraConfig = proxyConfig service;
         }
       ) services;
 
@@ -40,7 +53,7 @@
         lib.nameValuePair service.publicHost {
           hostName = if cfg.tls then service.publicHost else "http://${service.publicHost}";
           listenAddresses = [ (if cfg.tls then ":443" else ":80") ];
-          extraConfig = "reverse_proxy ${upstream service}";
+          extraConfig = proxyConfig service;
         }
       ) publicServices;
 
@@ -64,6 +77,16 @@
           type = lib.types.str;
           default = "";
           description = "Email address for ACME certificate registration. Empty uses the Caddy default.";
+        };
+
+        localCidrs = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "192.168.0.0/16"
+            "10.0.0.0/8"
+            "172.16.0.0/12"
+          ];
+          description = "Client networks allowed for services marked proxy.localOnly. Defaults to RFC1918 ranges.";
         };
 
         openFirewall = lib.mkOption {

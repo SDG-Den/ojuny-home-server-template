@@ -3,7 +3,7 @@
   displayname = "Jellyfin";
   icon = "applications-multimedia-symbolic";
   order = 50;
-  description = "Jellyfin media server and Jellyseerr";
+  description = "Jellyfin media server and Seerr";
   category = "06-Media";
 */
 
@@ -31,17 +31,17 @@
         # @option widget = "text"; label = "Jellyfin subdomain"; group = "Jellyfin"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.media.jellyfin.hostName = "jellyfin";
 
-        # @option widget = "switch"; label = "Enable Jellyseerr"; group = "Jellyseerr";
-        ojuny.media.jellyfin.jellyseerr.enable = false;
+        # @option widget = "switch"; label = "Enable Seerr"; group = "Seerr";
+        ojuny.media.jellyfin.seerr.enable = false;
 
-        # @option widget = "spin"; label = "Jellyseerr port"; group = "Jellyseerr"; min = 1; max = 65535;
-        ojuny.media.jellyfin.jellyseerr.port = 5056;
+        # @option widget = "spin"; label = "Seerr port"; group = "Seerr"; min = 1; max = 65535;
+        ojuny.media.jellyfin.seerr.port = 5056;
 
-        # @option widget = "text"; label = "Jellyseerr subdomain"; group = "Jellyseerr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
-        ojuny.media.jellyfin.jellyseerr.hostName = "jellyseerr";
+        # @option widget = "text"; label = "Seerr subdomain"; group = "Seerr"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
+        ojuny.media.jellyfin.seerr.hostName = "seerr";
 
-        # @option widget = "text"; label = "Jellyseerr image"; group = "Jellyseerr"; advanced = true;
-        ojuny.media.jellyfin.jellyseerr.image = "fallenbagel/jellyseerr:latest";
+        # @option widget = "text"; label = "Seerr image"; group = "Seerr"; advanced = true;
+        ojuny.media.jellyfin.seerr.image = "ghcr.io/seerr-team/seerr:latest";
       };
     };
 }
