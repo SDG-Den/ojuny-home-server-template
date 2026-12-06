@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Radarr"; group = "Radarr";
-        ojuny.media.movies.enable = false;
+        ojuny.media.movies.enable = true;
 
         # @option widget = "spin"; label = "Radarr port"; group = "Radarr"; min = 1; max = 65535;
         ojuny.media.movies.port = 7878;

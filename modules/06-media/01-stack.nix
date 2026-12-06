@@ -48,7 +48,7 @@
         ];
 
         # @option widget = "switch"; label = "Prowlarr"; group = "Prowlarr";
-        ojuny.media.prowlarr.enable = false;
+        ojuny.media.prowlarr.enable = true;
 
         # @option widget = "spin"; label = "Prowlarr port"; group = "Prowlarr"; min = 1; max = 65535;
         ojuny.media.prowlarr.port = 9696;
@@ -57,7 +57,7 @@
         ojuny.media.prowlarr.hostName = "prowlarr";
 
         # @option widget = "switch"; label = "Bazarr"; group = "Bazarr";
-        ojuny.media.bazarr.enable = false;
+        ojuny.media.bazarr.enable = true;
 
         # @option widget = "spin"; label = "Bazarr port"; group = "Bazarr"; min = 1; max = 65535;
         ojuny.media.bazarr.port = 6767;

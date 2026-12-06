@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Pi-hole"; group = "Pi-hole";
-        ojuny.pihole.enable = false;
+        ojuny.pihole.enable = true;
 
         # @option widget = "text"; label = "Image"; group = "Pi-hole"; advanced = true;
         ojuny.pihole.image = "pihole/pihole:latest";

@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Lidarr"; group = "Lidarr";
-        ojuny.media.music.enable = false;
+        ojuny.media.music.enable = true;
 
         # @option widget = "spin"; label = "Lidarr port"; group = "Lidarr"; min = 1; max = 65535;
         ojuny.media.music.port = 8686;

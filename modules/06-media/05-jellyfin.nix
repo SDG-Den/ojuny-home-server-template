@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Jellyfin"; group = "Jellyfin";
-        ojuny.media.jellyfin.enable = false;
+        ojuny.media.jellyfin.enable = true;
 
         # @option widget = "switch"; label = "Hardware transcoding"; group = "Jellyfin";
         ojuny.media.jellyfin.hardwareAcceleration = false;

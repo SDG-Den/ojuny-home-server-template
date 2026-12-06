@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable ownCloud"; group = "ownCloud"; description = "Run ownCloud Infinite Scale.";
-        ojuny.owncloud.enable = false;
+        ojuny.owncloud.enable = true;
 
         # @option widget = "spin"; label = "Port"; group = "ownCloud"; min = 1; max = 65535; description = "Internal ownCloud web port.";
         ojuny.owncloud.port = 9200;

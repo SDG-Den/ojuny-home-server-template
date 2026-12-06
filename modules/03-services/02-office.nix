@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable office"; group = "Office";
-        ojuny.office.enable = false;
+        ojuny.office.enable = true;
 
         # @option widget = "spin"; label = "Collabora port"; group = "Office"; min = 1; max = 65535; advanced = true;
         ojuny.office.collaboraPort = 9980;

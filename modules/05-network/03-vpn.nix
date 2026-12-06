@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable VPN"; group = "WireGuard";
-        ojuny.vpn.enable = false;
+        ojuny.vpn.enable = true;
 
         # @option widget = "text"; label = "Interface"; group = "WireGuard"; advanced = true;
         ojuny.vpn.interface = "wg0";

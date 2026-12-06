@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Sonarr"; group = "Sonarr";
-        ojuny.media.shows.enable = false;
+        ojuny.media.shows.enable = true;
 
         # @option widget = "spin"; label = "Sonarr port"; group = "Sonarr"; min = 1; max = 65535;
         ojuny.media.shows.port = 8989;
