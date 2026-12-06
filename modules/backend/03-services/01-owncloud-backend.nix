@@ -196,6 +196,9 @@
           if ! grep -q '^OCIS_JWT_SECRET=' "$file"; then
             printf 'OCIS_JWT_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$file"
           fi
+          if ! grep -q '^OCIS_TRANSFER_SECRET=' "$file"; then
+            printf 'OCIS_TRANSFER_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$file"
+          fi
           if ! grep -q '^COLLABORATION_WOPI_SECRET=' "$file"; then
             printf 'COLLABORATION_WOPI_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$file"
           fi
@@ -221,11 +224,12 @@
           tmp="$file.tmp"
           install -d -o ocis -g ocis -m 0700 "$dir"
           if [ -f "$file" ]; then
-            grep -v -E '^(OCIS_JWT_SECRET|COLLABORATION_WOPI_SECRET)=' "$file" > "$tmp" || true
+            grep -v -E '^(OCIS_JWT_SECRET|OCIS_TRANSFER_SECRET|COLLABORATION_WOPI_SECRET)=' "$file" > "$tmp" || true
           else
             : > "$tmp"
           fi
           printf 'OCIS_JWT_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$tmp"
+          printf 'OCIS_TRANSFER_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$tmp"
           printf 'COLLABORATION_WOPI_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$tmp"
           install -o ocis -g ocis -m 0600 "$tmp" "$file"
           rm -f "$tmp"
