@@ -202,6 +202,12 @@
           if ! grep -q '^OCIS_MACHINE_AUTH_API_KEY=' "$file"; then
             printf 'OCIS_MACHINE_AUTH_API_KEY=%s\n' "$(openssl rand -hex 32)" >> "$file"
           fi
+          if ! grep -q '^OCIS_SYSTEM_USER_ID=' "$file"; then
+            printf 'OCIS_SYSTEM_USER_ID=%s\n' "$(cat /proc/sys/kernel/random/uuid)" >> "$file"
+          fi
+          if ! grep -q '^OCIS_SYSTEM_USER_API_KEY=' "$file"; then
+            printf 'OCIS_SYSTEM_USER_API_KEY=%s\n' "$(openssl rand -hex 32)" >> "$file"
+          fi
           if ! grep -q '^COLLABORATION_WOPI_SECRET=' "$file"; then
             printf 'COLLABORATION_WOPI_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$file"
           fi
