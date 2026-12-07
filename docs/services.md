@@ -1,7 +1,7 @@
 # Services
 
 Optional application services are off by default. The panel, dashboard, DNS,
-reverse proxy, identity and `nix-connect` are the core exceptions. Identity
+reverse proxy, loopback LDAP and `nix-connect` are the core exceptions. LDAP
 stays inactive until a normal account has a usable password.
 
 ## Core
@@ -16,7 +16,6 @@ stays inactive until a normal account has a usable password.
 | MariaDB | on | local socket | Shared database instance |
 | `nix-connect` | on | 5060/5061 | Device management, pairing and SSH access |
 | OpenLDAP | on | 3893 | Loopback directory generated from the Users page; `{CRYPT}` hashes shared with PAM |
-| Authelia | optional | 9091 | Public HTTPS SSO only; refuses plain HTTP |
 
 ## Network
 
@@ -28,10 +27,10 @@ stays inactive until a normal account has a usable password.
 
 Pi-hole is not exposed on port 53. It is an internal service.
 
-Authelia is internal HTTP behind Caddy. It reuses the Linux password hash
-from `users.users`, so panel accounts work without a separate password or
-enrollment step. Accounts with a locked password are skipped. A public FQDN
-adds public TLS through the reverse proxy.
+OpenLDAP is loopback-only. It reuses the Linux password hash from
+`users.users`, so panel accounts work without a separate password or
+enrollment step. Accounts with a locked password are skipped. Grafana is wired
+to the directory; other LDAP-capable services can use the same base DN.
 
 ## Applications
 

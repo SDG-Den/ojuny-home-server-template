@@ -18,6 +18,7 @@
 
       userNameList = lib.attrNames usableUsers;
       userNameIndex = lib.imap0 (index: name: { inherit name index; }) userNameList;
+      baseDcValue = lib.removePrefix "dc=" (lib.head (lib.splitString "," cfg.baseDn));
 
       mkUserEntry =
         { name, index }:
@@ -48,7 +49,7 @@
         dn: ${cfg.baseDn}
         objectClass: dcObject
         objectClass: organization
-        dc: ojuny
+        dc: ${baseDcValue}
         o: Ojuny
 
         dn: ou=people,${cfg.baseDn}
@@ -245,7 +246,7 @@
               [[servers.group_mappings]]
               group_dn = "cn=users,ou=groups,${cfg.baseDn}"
               org_role = "Viewer"
-              EOF
+            EOF
               chown grafana:grafana "$grafana_file"
               chmod 0400 "$grafana_file"
             ''}

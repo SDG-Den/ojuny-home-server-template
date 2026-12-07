@@ -17,7 +17,7 @@ it.
 - `nix-connect` for LAN device management, pairing and SSH access.
 - DNS through dnsmasq, always enabled.
 - Optional internal Pi-hole ad blocking.
-- Authelia single sign-on derived from the Users page, on by default.
+- Loopback LDAP bridge for service authentication from the Users page.
 - Caddy reverse proxy with generated virtual hosts, on by default.
 - Optional WireGuard VPN.
 - Data mounts, NFS and SMB shares, PostgreSQL and MariaDB.
@@ -93,7 +93,7 @@ The manual is served at `manual.<hostname>.<domain>` when the reverse proxy is
 enabled. Its landing page links to this template's manual, built from `docs/`,
 and the upstream Ojuny manual from the `ojuny-manual` input.
 
-## Identity and LDAP
+## LDAP
 
 The panel uses PAM against `users.users`. For services, the template runs a
 loopback OpenLDAP directory generated from the same normal accounts:
@@ -120,11 +120,9 @@ users to Viewer. Other LDAP-capable services can use the same directory.
 Services without LDAP support remain local-account exceptions behind the
 reverse proxy.
 
-Web SSO protocols (Authelia, Kanidm, OIDC) require HTTPS and reject plain HTTP
-redirects and session cookies. They are therefore not used for the internal
-HTTP setup. The optional Identity page can enable Authelia for public HTTPS
-services when a real FQDN and TLS certificate are available. It stays off on a
-LAN-only HTTP install.
+Web SSO protocols require HTTPS and reject plain HTTP redirects and session
+cookies, so they are not part of the LAN-only HTTP setup. LDAP is used instead
+because it works over loopback and accepts the existing Linux password hashes.
 
 ## Scope
 

@@ -9,7 +9,6 @@
       glances = active && cfg.glances.enable;
       prometheus = active && cfg.prometheus.enable;
       grafana = active && cfg.grafana.enable;
-      identityBase = config.ojuny.identity.baseUrl;
 
       serviceTargets = lib.optionals config.ojuny.proxy.enable (
         lib.mapAttrsToList (
@@ -386,21 +385,6 @@
               config_file = "${config.ojuny.ldap.stateDir}/grafana-ldap.toml";
               allow_sign_up = true;
             };
-            "auth.generic_oauth" = lib.mkIf (
-              config.ojuny.identity.active && cfg.grafana.publicHost != null && cfg.grafana.publicHost != ""
-            ) {
-              enabled = true;
-              name = "Ojuny Accounts";
-              allow_sign_up = true;
-              client_id = "grafana";
-              client_secret = "$__file{${config.ojuny.identity.secretsDir}/oauth2-grafana}";
-              scopes = "openid profile email groups";
-              auth_url = "${identityBase}/api/oidc/authorization";
-              token_url = "${identityBase}/api/oidc/token";
-              api_url = "${identityBase}/api/oidc/userinfo";
-              role_attribute_path = "contains(groups[*], 'admins') && 'GrafanaAdmin' || 'Viewer'";
-              allow_assign_grafana_admin = true;
-            };
           };
           provision = {
             datasources.settings.datasources = [
@@ -423,12 +407,9 @@
 
         systemd.services.grafana = lib.mkIf grafana {
           serviceConfig.EnvironmentFile = [ cfg.grafana.adminPasswordFile ];
-          requires =
-            lib.optional config.ojuny.identity.active "ojuny-identity-secrets.service"
-            ++ lib.optional config.ojuny.ldap.enable "ojuny-ldap-secrets.service";
+          requires = lib.optional config.ojuny.ldap.enable "ojuny-ldap-secrets.service";
           after =
-            lib.optional config.ojuny.identity.active "ojuny-identity-secrets.service"
-            ++ lib.optional config.ojuny.ldap.enable "ojuny-ldap-secrets.service"
+            lib.optional config.ojuny.ldap.enable "ojuny-ldap-secrets.service"
             ++ lib.optional config.ojuny.ldap.enable "openldap.service";
         };
 

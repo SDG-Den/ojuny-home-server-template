@@ -15,8 +15,6 @@
       self.modules.nixos.users
       self.modules.nixos.users-backend
       self.modules.nixos.users-service-accounts
-      self.modules.nixos.users-identity
-      self.modules.nixos.users-identity-backend
       self.modules.nixos.users-ldap
       self.modules.nixos.system-webui
       self.modules.nixos.system-dashboard
