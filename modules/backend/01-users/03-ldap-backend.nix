@@ -142,7 +142,6 @@
                 attrs = {
                   objectClass = "olcDatabaseConfig";
                   olcDatabase = "{-1}frontend";
-                  olcPasswordHash = "{CRYPT}";
                 };
               };
 
