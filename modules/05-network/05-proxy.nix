@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable reverse proxy"; group = "Proxy"; description = "Run Caddy and generate virtual hosts for enabled services.";
-        ojuny.proxy.enable = false;
+        ojuny.proxy.enable = true;
 
         # @option widget = "switch"; label = "Public TLS"; group = "TLS"; description = "Serve services with a public FQDN over HTTPS using Caddy automatic TLS.";
         ojuny.proxy.tls = true;

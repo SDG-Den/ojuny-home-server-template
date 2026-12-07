@@ -14,8 +14,8 @@
     { config, ... }:
     {
       config = {
-        # @option widget = "switch"; label = "Enable single sign-on"; group = "Identity"; description = "Run Authelia and derive its users from the normal accounts on the Users page.";
-        ojuny.identity.enable = false;
+        # @option widget = "switch"; label = "Enable single sign-on"; group = "Identity"; description = "Run Authelia and derive its users from the normal accounts on the Users page. It stays inactive until a normal account has a password.";
+        ojuny.identity.enable = true;
 
         # @option widget = "text"; label = "Subdomain"; group = "Identity"; description = "Internal subdomain. The portal is served at <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.identity.hostName = "auth";

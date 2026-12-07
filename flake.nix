@@ -30,6 +30,11 @@
       url = "github:ojuny-project/ojuny-cli";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    ojuny-manual = {
+      url = "github:ojuny-project/ojuny-manual";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

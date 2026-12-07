@@ -1,7 +1,8 @@
 # Services
 
-All optional services are off by default. The panel, dashboard, DNS and
-`nix-connect` are the core exceptions.
+Optional application services are off by default. The panel, dashboard, DNS,
+reverse proxy, identity and `nix-connect` are the core exceptions. Identity
+stays inactive until a normal account has a usable password.
 
 ## Core
 
@@ -9,17 +10,18 @@ All optional services are off by default. The panel, dashboard, DNS and
 | --- | --- | --- | --- |
 | `nix-web-gui` | on | 8787 | Settings and control panel, PAM login |
 | Glance | on | 8082 | Dashboard, service links and health checks |
+| Manual | on | 8083 | Template manual and upstream Ojuny manual |
 | dnsmasq DNS | on | 53 | Always enabled; owns the LAN DNS role |
 | PostgreSQL | on | local socket | Shared database instance |
 | MariaDB | on | local socket | Shared database instance |
 | `nix-connect` | on | 5060/5061 | Device management, pairing and SSH access |
-| Authelia | off | 9091 | Optional SSO; users derived from the Users page |
+| Authelia | on | 9091 | SSO; users derived from the Users page, active once an account has a password |
 
 ## Network
 
 | Service | Default | Port | Notes |
 | --- | --- | --- | --- |
-| Caddy reverse proxy | off | 80/443 | Generated virtual hosts from enabled services |
+| Caddy reverse proxy | on | 80/443 | Generated virtual hosts from enabled services |
 | WireGuard | off | 51820/UDP | Needs a forwarded UDP port for remote access |
 | Pi-hole | off | 5335 internal, 8081 web | dnsmasq forwards to Pi-hole when enabled |
 

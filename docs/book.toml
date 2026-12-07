@@ -1,0 +1,13 @@
+[book]
+title = "Ojuny Home Server Manual"
+authors = ["Ojuny contributors"]
+language = "en"
+src = "."
+
+[build]
+build-dir = "../manual/book"
+create-missing = false
+
+[output.html]
+default-theme = "navy"
+preferred-dark-theme = "navy"
