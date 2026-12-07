@@ -17,7 +17,7 @@ it.
 - `nix-connect` for LAN device management, pairing and SSH access.
 - DNS through dnsmasq, always enabled.
 - Optional internal Pi-hole ad blocking.
-- Authelia single sign-on derived from the Users page, on by default.
+- Loopback LDAP bridge for service authentication from the Users page.
 - Caddy reverse proxy with generated virtual hosts, on by default.
 - Optional WireGuard VPN.
 - Data mounts, NFS and SMB shares, PostgreSQL and MariaDB.
@@ -93,33 +93,44 @@ The manual is served at `manual.<hostname>.<domain>` when the reverse proxy is
 enabled. Its landing page links to this template's manual, built from `docs/`,
 and the upstream Ojuny manual from the `ojuny-manual` input.
 
-## Identity
+## LDAP
 
-Identity is on by default. Authelia derives its users from the normal accounts
-on the Users page. Accounts with a usable password are available to the portal;
-accounts with a locked password are skipped. Grafana OIDC turns on once at
-least one account has a password. The account password hash is reused, so a user who
-can sign in to the panel can sign in to the account portal with the same
-password; there is no second identity password and no certificate to install.
+The panel uses PAM against `users.users`. For services, the template runs a
+loopback OpenLDAP directory generated from the same normal accounts:
 
-The portal is served at `auth.<hostname>.<domain>` over the internal HTTP
-proxy. It provides OIDC for services that support it (Grafana is wired by
-default) and can gate services that do not. When `ojuny.identity.publicHost`
-is set, the reverse proxy serves the portal with its normal public TLS
-certificate; otherwise the portal stays LAN-only HTTP.
+```text
+ldap://127.0.0.1:3893
+dc=ojuny,dc=lan
+```
 
-Users with a locked password (`!`) are skipped. Set a password on the Users
-page before enabling identity. The generated Authelia secrets, including the
-Grafana OIDC client credential, live in `/var/lib/ojuny/identity` and are
-created once by a oneshot service.
+Each account becomes an LDAP entry with:
+
+```text
+userPassword: {CRYPT}<users.users.<name>.hashedPassword>
+```
+
+OpenLDAP is built with `--enable-crypt`, so it validates the same yescrypt or
+SHA-512 hash as PAM through libxcrypt. There is no second password, no
+enrollment step, no separate user database and no certificate. Accounts with a
+locked password are skipped.
+
+Grafana is wired to this directory by default: the same panel username and
+password produce the Grafana account, with `wheel` mapped to Admin and other
+users to Viewer. Other LDAP-capable services can use the same directory.
+Services without LDAP support remain local-account exceptions behind the
+reverse proxy.
+
+Web SSO protocols require HTTPS and reject plain HTTP redirects and session
+cookies, so they are not part of the LAN-only HTTP setup. LDAP is used instead
+because it works over loopback and accepts the existing Linux password hashes.
 
 ## Scope
 
 Implemented service pages are optional and off by default unless noted:
 
 - DNS is always enabled and always owns port 53.
-- The reverse proxy and identity are enabled by default. Identity skips
-  accounts with a locked password.
+- The reverse proxy and loopback LDAP bridge are enabled by default. LDAP
+  skips accounts with a locked password.
 - `nix-connect` is enabled by default.
 - Pi-hole is internal DNS; dnsmasq forwards to it when enabled.
 - No RAID/ZFS pool management.

@@ -15,10 +15,6 @@
           "http://${cfg.hostName}.${config.networking.hostName}.${config.ojuny.domain}"
         else
           "http://${config.ojuny.network.address}:${toString cfg.port}";
-
-      identityEnabled = config.ojuny.identity.enable;
-      identityBase = config.ojuny.identity.baseUrl;
-      plainHttp = cfg.publicHost == null || cfg.publicHost == "";
     in
     {
       options.ojuny.owncloud = {
@@ -102,10 +98,6 @@
           assertion = !cfg.enable || cfg.generateSecrets || cfg.environmentFile != null;
           message = "ownCloud needs generated secrets or an environment file.";
         }
-        {
-          assertion = !cfg.enable || !plainHttp || identityEnabled;
-          message = "ownCloud over plain HTTP needs identity (Authelia); the embedded IDP requires HTTPS. Set a publicHost with TLS or enable identity.";
-        }
       ];
 
       nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "ocis_5-bin" ];
@@ -118,35 +110,15 @@
         url = url;
         configDir = cfg.configDir;
         environmentFile = cfg.environmentFile;
-        environment =
-          {
-            PROXY_TLS = "false";
-            NOTIFICATIONS_SMTP_SENDER = "ocis@${config.networking.hostName}.${config.ojuny.domain}";
-          }
-          // lib.optionalAttrs identityEnabled {
-            OCIS_EXCLUDE_RUN_SERVICES = "idp";
-            OCIS_INSECURE = if plainHttp then "true" else "false";
-            OCIS_OIDC_ISSUER = identityBase;
-            OCIS_OIDC_CLIENT_ID = "ocis";
-            WEB_OIDC_CLIENT_ID = "ocis";
-            WEB_OIDC_AUTHORITY = identityBase;
-            WEB_OIDC_METADATA_URL = "${identityBase}/.well-known/openid-configuration";
-            WEB_OIDC_SCOPE = "openid profile email groups offline_access";
-            PROXY_OIDC_ISSUER = identityBase;
-            PROXY_OIDC_INSECURE = if plainHttp then "true" else "false";
-            PROXY_OIDC_REWRITE_WELLKNOWN = "true";
-            PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD = "none";
-            PROXY_OIDC_SKIP_USER_INFO = "false";
-            PROXY_AUTOPROVISION_ACCOUNTS = "true";
-            PROXY_AUTOPROVISION_CLAIM_USERNAME = "preferred_username";
-            PROXY_AUTOPROVISION_CLAIM_EMAIL = "email";
-            PROXY_AUTOPROVISION_CLAIM_DISPLAYNAME = "name";
-            PROXY_AUTOPROVISION_CLAIM_GROUPS = "groups";
-            PROXY_ENABLE_BASIC_AUTH = "true";
-            GRAPH_ASSIGN_DEFAULT_USER_ROLE = "false";
-            GRAPH_USERNAME_MATCH = "none";
-            GRAPH_LDAP_SERVER_WRITE_ENABLED = "true";
-          };
+        environment = {
+          PROXY_TLS = "false";
+          NOTIFICATIONS_SMTP_SENDER = "ocis@${config.networking.hostName}.${config.ojuny.domain}";
+          OCIS_EXCLUDE_RUN_SERVICES = "idp";
+          PROXY_ENABLE_BASIC_AUTH = "true";
+          GRAPH_ASSIGN_DEFAULT_USER_ROLE = "false";
+          GRAPH_USERNAME_MATCH = "none";
+          GRAPH_LDAP_SERVER_WRITE_ENABLED = "true";
+        };
       };
 
       systemd.tmpfiles.rules = lib.mkIf cfg.enable [

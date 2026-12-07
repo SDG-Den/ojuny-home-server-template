@@ -18,6 +18,6 @@ template at `/ojuny/`.
 ## Scope
 
 The template is a forkable NixOS flake for a single headless home server. The
-panel, dashboard, DNS, reverse proxy and identity are enabled by default.
+panel, dashboard, DNS, reverse proxy and loopback LDAP are enabled by default.
 Application services such as media, office and monitoring are enabled per
 page.
