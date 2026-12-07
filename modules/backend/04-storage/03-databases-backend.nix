@@ -45,7 +45,10 @@
 
         services.postgresql = {
           enable = true;
-          settings.port = 5432;
+          settings = {
+            port = 5432;
+            max_connections = 200;
+          };
           ensureDatabases = postgresql.databases;
           ensureUsers = postgresqlUsers;
         };
