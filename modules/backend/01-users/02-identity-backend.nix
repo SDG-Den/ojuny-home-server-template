@@ -51,6 +51,46 @@
 
       grafanaEnabled = config.ojuny.monitoring.enable && config.ojuny.monitoring.grafana.enable;
 
+      owncloudEnabled = config.ojuny.owncloud.enable;
+
+      owncloudBase =
+        if config.ojuny.owncloud.publicHost != null && config.ojuny.owncloud.publicHost != "" then
+          "${if config.ojuny.proxy.tls then "https" else "http"}://${config.ojuny.owncloud.publicHost}"
+        else
+          "http://${config.ojuny.owncloud.hostName}.${config.networking.hostName}.${config.ojuny.domain}";
+
+      ocisClient = {
+        client_id = "ocis";
+        client_name = "ownCloud Infinite Scale";
+        client_secret = "";
+        public = true;
+        redirect_uris = [
+          "${owncloudBase}/"
+          "${owncloudBase}/oidc-callback.html"
+          "${owncloudBase}/oidc-silent-redirect.html"
+          "${owncloudBase}/apps/openidconnect/redirect"
+        ];
+        scopes = [
+          "openid"
+          "offline_access"
+          "groups"
+          "profile"
+          "email"
+        ];
+        grant_types = [
+          "authorization_code"
+          "refresh_token"
+        ];
+        response_types = [ "code" ];
+        authorization_policy = if cfg.twoFactor then "two_factor" else "one_factor";
+        require_pkce = true;
+        pkce_challenge_method = "S256";
+        token_endpoint_auth_method = "none";
+        access_token_signed_response_alg = "none";
+        userinfo_signed_response_alg = "none";
+        lifespan = "ocis";
+      };
+
       grafanaRedirects =
         lib.optional grafanaEnabled
           "http://${config.ojuny.monitoring.grafana.hostName}.${config.networking.hostName}.${config.ojuny.domain}/login/generic_oauth"
@@ -63,29 +103,27 @@
 
       oidcClientTemplate = pkgs.writeText "authelia-clients-template.json" (
         builtins.toJSON {
-          identity_providers.oidc.clients = lib.optional grafanaEnabled {
-            client_id = "grafana";
-            client_name = "Grafana";
-            client_secret = "__OJUNY_CLIENT_SECRET__";
-            public = false;
-            redirect_uris = grafanaRedirects;
-            scopes = [
-              "openid"
-              "profile"
-              "email"
-              "groups"
-            ];
-            grant_types = [ "authorization_code" ];
-            response_types = [ "code" ];
-            authorization_policy = if cfg.twoFactor then "two_factor" else "one_factor";
-            consent_mode = "pre-configured";
-            pre_configured_consent_duration = "1 week";
-          };
+          identity_providers.oidc.clients =
+            lib.optional grafanaEnabled {
+              client_id = "grafana";
+              client_name = "Grafana";
+              client_secret = "__OJUNY_CLIENT_SECRET__";
+              public = false;
+              redirect_uris = grafanaRedirects;
+              scopes = [
+                "openid"
+                "profile"
+                "email"
+                "groups"
+              ];
+              grant_types = [ "authorization_code" ];
+              response_types = [ "code" ];
+              authorization_policy = if cfg.twoFactor then "two_factor" else "one_factor";
+              consent_mode = "pre-configured";
+              pre_configured_consent_duration = "1 week";
+            }
+            ++ lib.optional owncloudEnabled ocisClient;
         }
-      );
-
-      emptyClientsFile = pkgs.writeText "authelia-clients-empty.json" (
-        builtins.toJSON { identity_providers.oidc.clients = [ ]; }
       );
 
       clientsFile = "${cfg.stateDir}/authelia/clients.yml";
@@ -237,6 +275,22 @@
             identity_providers.oidc = {
               enable_client_debug_messages = false;
               enforce_pkce = "public_clients_only";
+
+              lifespans.custom.ocis = {
+                access_token = "2 days";
+                refresh_token = "3 days";
+              };
+
+              cors = {
+                endpoints = [
+                  "authorization"
+                  "token"
+                  "revocation"
+                  "introspection"
+                  "userinfo"
+                ];
+                allowed_origins_from_client_redirect_uris = true;
+              };
             };
           };
         };
@@ -302,13 +356,13 @@
 
               tmp=${lib.escapeShellArg (clientsFile + ".tmp")}
               jq --arg digest "$digest" \
-                '.identity_providers.oidc.clients[0].client_secret = $digest' \
+                '(.identity_providers.oidc.clients[] | select(.client_id == "grafana") | .client_secret) = $digest' \
                 ${oidcClientTemplate} > "$tmp"
               install -o authelia-main -g authelia-main -m 0400 "$tmp" ${lib.escapeShellArg clientsFile}
               rm -f "$tmp"
             ''}
             ${lib.optionalString (!grafanaEnabled) ''
-              install -o authelia-main -g authelia-main -m 0400 ${emptyClientsFile} ${lib.escapeShellArg clientsFile}
+              install -o authelia-main -g authelia-main -m 0400 ${oidcClientTemplate} ${lib.escapeShellArg clientsFile}
             ''}
           '';
         };
