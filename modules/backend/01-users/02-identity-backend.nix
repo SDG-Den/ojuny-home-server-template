@@ -96,14 +96,14 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Run Authelia and derive its users from the normal accounts in users.users. It stays inactive until at least one normal account has a usable password.";
+          description = "Run Authelia and derive its users from the normal accounts in users.users. Accounts with a locked password are skipped.";
         };
 
         active = lib.mkOption {
           type = lib.types.bool;
           readOnly = true;
           default = active;
-          description = "Whether identity is enabled and at least one normal account has a usable password.";
+          description = "Whether identity is enabled and at least one normal account has a usable password. This gates service OIDC clients; Authelia itself runs whenever identity is enabled.";
         };
 
         hostName = lib.mkOption {
@@ -169,11 +169,11 @@
               Identity is enabled, but these users have no usable hashedPassword and are not available to Authelia: ${lib.concatStringsSep ", " skippedUsers}.
             ''
             ++ lib.optional (cfg.enable && usableUsers == { }) ''
-              Identity is enabled but inactive until a normal account has a password. Set one on the Users page.
+              Identity is enabled, but no normal account has a usable password yet. The account portal will have no users until one is set on the Users page.
             '';
         }
 
-        (lib.mkIf active {
+        (lib.mkIf cfg.enable {
           environment.etc."ojuny/authelia/users.yml".source = usersFile;
 
         services.authelia.instances.main = {
