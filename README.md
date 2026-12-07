@@ -16,6 +16,7 @@ it.
 - `nix-connect` for LAN device management, pairing and SSH access.
 - DNS through dnsmasq, always enabled.
 - Optional internal Pi-hole ad blocking.
+- Optional Authelia single sign-on derived from the Users page.
 - Optional Caddy reverse proxy with generated virtual hosts.
 - Optional WireGuard VPN.
 - Data mounts, NFS and SMB shares, PostgreSQL and MariaDB.
@@ -86,6 +87,24 @@ install route.
 
 Glance is separate from the panel. It groups enabled services into bookmarks
 and uses a compact monitor widget for health.
+
+## Identity
+
+Identity is optional. When enabled, Authelia derives its users from the normal
+accounts on the Users page. The account password hash is reused, so a user who
+can sign in to the panel can sign in to the account portal with the same
+password; there is no second identity password and no certificate to install.
+
+The portal is served at `auth.<hostname>.<domain>` over the internal HTTP
+proxy. It provides OIDC for services that support it (Grafana is wired by
+default) and can gate services that do not. When `ojuny.identity.publicHost`
+is set, the reverse proxy serves the portal with its normal public TLS
+certificate; otherwise the portal stays LAN-only HTTP.
+
+Users with a locked password (`!`) are skipped. Set a password on the Users
+page before enabling identity. The generated Authelia secrets, including the
+Grafana OIDC client credential, live in `/var/lib/ojuny/identity` and are
+created once by a oneshot service.
 
 ## Scope
 

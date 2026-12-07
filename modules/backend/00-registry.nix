@@ -74,7 +74,7 @@
                   localOnly = lib.mkOption {
                     type = lib.types.bool;
                     default = false;
-                    description = "Only allow LAN clients through the reverse proxy. Non-LAN clients receive 403.";
+                    description = "Only allow LAN clients through the internal reverse-proxy vhost. Non-LAN clients receive 403. A publicHost vhost is still served for clients that can reach it.";
                   };
 
                   upstream = lib.mkOption {

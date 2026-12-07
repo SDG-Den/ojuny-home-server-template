@@ -81,7 +81,7 @@
           "d ${media.configRoot}/jellyfin/config 0775 root media -"
           "d ${media.configRoot}/jellyfin/data 0775 root media -"
           "d ${media.root}/cache/jellyfin 0775 root media -"
-          "d ${media.configRoot}/seerr 0775 root media -"
+          "d ${media.configRoot}/seerr 0775 1000 1000 -"
         ];
 
         services.jellyfin = lib.mkIf cfg.enable {
