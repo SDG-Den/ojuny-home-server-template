@@ -462,17 +462,6 @@
           proxy.localOnly = true;
           dashboard.category = "Monitoring";
         };
-
-        services.homepage-dashboard.widgets = lib.mkIf glances [
-          {
-            resources = {
-              cpu = true;
-              memory = true;
-              disk = "/";
-              uptime = true;
-            };
-          }
-        ];
       };
     };
 }

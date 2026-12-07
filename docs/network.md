@@ -114,7 +114,7 @@ Service ports are derived from `ojuny.services`:
 | 61208 | Glances |
 | 8080 | qBittorrent |
 | 8081 | Pi-hole web UI |
-| 8082 | Homepage |
+| 8082 | Glance |
 | 8787 | `nix-web-gui` |
 | 9090 | Prometheus |
 | 9100 | node exporter |

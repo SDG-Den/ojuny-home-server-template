@@ -43,7 +43,7 @@ ojuny.services.example = {
 };
 ```
 
-The firewall, DNS, Caddy and Homepage backends derive from this registry.
+The firewall, DNS, Caddy and Glance backends derive from this registry.
 
 ## Widgets
 

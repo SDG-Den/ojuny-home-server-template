@@ -12,7 +12,7 @@ it.
 
 - `nix-web-gui` as the settings and control panel.
 - `ojuny-cli` and `ojuny-patches-cli` installed system-wide.
-- Homepage as the dashboard, with service links and health checks.
+- Glance as the dashboard, with service links and health checks.
 - `nix-connect` for LAN device management, pairing and SSH access.
 - DNS through dnsmasq, always enabled.
 - Optional internal Pi-hole ad blocking.
@@ -84,8 +84,8 @@ The panel runs `nix-web-gui` with `withOjunyWidgets = true`, so Ojuny widgets
 such as Docker are available. The panel uses PAM and the account created by the
 install route.
 
-Homepage is separate from the panel. It lists enabled services, links to them,
-and adds a ping health widget per service.
+Glance is separate from the panel. It groups enabled services into bookmarks
+and uses a compact monitor widget for health.
 
 ## Scope
 

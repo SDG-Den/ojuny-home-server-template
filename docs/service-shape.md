@@ -9,7 +9,7 @@ A service has:
 - a registry entry in `ojuny.services`
 - optional data paths, secrets and backup paths
 
-The network, DNS, Caddy, firewall, Homepage and backup layers derive from the
+The network, DNS, Caddy, firewall, Glance and backup layers derive from the
 registry. Do not wire the same port or hostname in several places.
 
 ## Page file
@@ -230,7 +230,7 @@ For a new service:
    nix flake check --impure path:.
    ```
 5. Evaluate a configuration with the service enabled.
-6. Confirm Caddy, DNS, firewall, Homepage and backup entries are generated.
+6. Confirm Caddy, DNS, firewall, Glance and backup entries are generated.
 
 ## Reference pages
 

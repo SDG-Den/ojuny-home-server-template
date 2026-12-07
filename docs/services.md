@@ -8,7 +8,7 @@ All optional services are off by default. The panel, dashboard, DNS and
 | Service | Default | Port | Notes |
 | --- | --- | --- | --- |
 | `nix-web-gui` | on | 8787 | Settings and control panel, PAM login |
-| Homepage | on | 8082 | Dashboard, service links and health checks |
+| Glance | on | 8082 | Dashboard, service links and health checks |
 | dnsmasq DNS | on | 53 | Always enabled; owns the LAN DNS role |
 | PostgreSQL | on | local socket | Shared database instance |
 | MariaDB | on | local socket | Shared database instance |

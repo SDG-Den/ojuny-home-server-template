@@ -3,7 +3,7 @@
   displayname = "Theme";
   icon = "preferences-desktop-theme-symbolic";
   order = 60;
-  description = "Stylix palette for the panel and dashboard";
+  description = "Stylix palette for the panel and desktop";
   category = "02-Core";
 */
 
@@ -12,14 +12,6 @@
 {
   flake.modules.nixos.system-theme =
     { config, lib, pkgs, ... }:
-    let
-      stylixColor =
-        name:
-        let
-          value = config.lib.stylix.colors.${name};
-        in
-        if lib.hasPrefix "#" value then value else "#" + value;
-    in
     {
       imports = [
         inputs.stylix.nixosModules.stylix
@@ -36,25 +28,6 @@
         stylix.enable = true;
         stylix.base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.ojuny.style.palette}.yaml";
         stylix.polarity = config.ojuny.style.polarity;
-
-        services.homepage-dashboard.customCSS = ''
-          :root {
-            --color-bg: ${stylixColor "base00"};
-            --color-bg-alt: ${stylixColor "base01"};
-            --color-fg: ${stylixColor "base05"};
-            --color-accent: ${stylixColor "base0D"};
-          }
-          body {
-            background-color: var(--color-bg);
-            color: var(--color-fg);
-          }
-          .service-card, .bookmark {
-            background-color: var(--color-bg-alt);
-          }
-          a {
-            color: var(--color-accent);
-          }
-        '';
       };
     };
 }

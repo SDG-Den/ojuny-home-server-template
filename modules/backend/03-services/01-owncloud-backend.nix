@@ -131,7 +131,6 @@
         ];
         serviceConfig = {
           Type = "oneshot";
-          RemainAfterExit = true;
           User = "ocis";
           Group = "ocis";
           UMask = "0077";
@@ -183,7 +182,6 @@
         ];
         serviceConfig = {
           Type = "oneshot";
-          RemainAfterExit = true;
           User = "ocis";
           Group = "ocis";
           UMask = "0077";
