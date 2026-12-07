@@ -82,6 +82,14 @@
             path = "/";
           };
         };
+
+        environment.etc."nix-settings-gui/integration.json".text = builtins.toJSON {
+          rebuild_command = "sudo ojuny rebuild";
+          environment_reload_command = "";
+          show_splash_on_reload = false;
+          splash_start_command = "";
+          splash_end_command = "";
+        };
       };
     };
 }
