@@ -9,6 +9,7 @@
       glances = active && cfg.glances.enable;
       prometheus = active && cfg.prometheus.enable;
       grafana = active && cfg.grafana.enable;
+      identityBase = config.ojuny.identity.baseUrl;
 
       serviceTargets = lib.optionals config.ojuny.proxy.enable (
         lib.mapAttrsToList (
@@ -351,11 +352,13 @@
           ];
           exporters.node = {
             enable = true;
+            port = 9101;
             openFirewall = false;
             enabledCollectors = [ "systemd" ];
           };
           exporters.blackbox = {
             enable = true;
+            port = 9116;
             openFirewall = false;
             configFile = blackboxConfig;
           };
@@ -368,10 +371,28 @@
             server = {
               http_addr = "127.0.0.1";
               http_port = cfg.grafana.port;
+              root_url =
+                if cfg.grafana.publicHost != null then
+                  "${if config.ojuny.proxy.tls then "https" else "http"}://${cfg.grafana.publicHost}"
+                else
+                  "http://${cfg.grafana.hostName}.${config.networking.hostName}.${config.ojuny.domain}";
             };
             security = {
               admin_password = "$__env{GF_SECURITY_ADMIN_PASSWORD}";
               secret_key = "$__env{GF_SECURITY_SECRET_KEY}";
+            };
+            auth.generic_oauth = lib.mkIf config.ojuny.identity.enable {
+              enabled = true;
+              name = "Ojuny Accounts";
+              allow_sign_up = true;
+              client_id = "grafana";
+              client_secret = "$__file{${config.ojuny.identity.secretsDir}/oauth2-grafana}";
+              scopes = "openid profile email groups";
+              auth_url = "${identityBase}/api/oidc/authorization";
+              token_url = "${identityBase}/api/oidc/token";
+              api_url = "${identityBase}/api/oidc/userinfo";
+              role_attribute_path = "contains(groups[*], 'admins') && 'GrafanaAdmin' || 'Viewer'";
+              allow_assign_grafana_admin = true;
             };
           };
           provision = {
@@ -395,6 +416,8 @@
 
         systemd.services.grafana = lib.mkIf grafana {
           serviceConfig.EnvironmentFile = [ cfg.grafana.adminPasswordFile ];
+          requires = lib.optional config.ojuny.identity.enable "ojuny-identity-secrets.service";
+          after = lib.optional config.ojuny.identity.enable "ojuny-identity-secrets.service";
         };
 
         systemd.services.ojuny-grafana-secrets = lib.mkIf grafana {

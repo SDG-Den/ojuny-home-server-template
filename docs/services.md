@@ -13,6 +13,7 @@ All optional services are off by default. The panel, dashboard, DNS and
 | PostgreSQL | on | local socket | Shared database instance |
 | MariaDB | on | local socket | Shared database instance |
 | `nix-connect` | on | 5060/5061 | Device management, pairing and SSH access |
+| Authelia | off | 9091 | Optional SSO; users derived from the Users page |
 
 ## Network
 
@@ -23,6 +24,10 @@ All optional services are off by default. The panel, dashboard, DNS and
 | Pi-hole | off | 5335 internal, 8081 web | dnsmasq forwards to Pi-hole when enabled |
 
 Pi-hole is not exposed on port 53. It is an internal service.
+
+Authelia is internal HTTP behind Caddy. It reuses the Linux password hash
+from `users.users`, so panel accounts work without a separate password or
+enrollment step. A public FQDN adds public TLS through the reverse proxy.
 
 ## Applications
 

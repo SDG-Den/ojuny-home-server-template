@@ -20,9 +20,12 @@
         else
           "http://127.0.0.1:${toString service.port}";
 
+      # localOnly protects the internal HTTP vhost. A service with a publicHost
+      # is reachable through the public TLS vhost even when its internal vhost
+      # stays LAN-only.
       proxyConfig =
-        service:
-        if service.proxy.localOnly then
+        service: internal:
+        if service.proxy.localOnly && internal then
           ''
             @ojuny_local remote_ip ${lib.concatStringsSep " " cfg.localCidrs}
             handle @ojuny_local {
@@ -40,7 +43,7 @@
         lib.nameValuePair (internalHost service) {
           hostName = "http://${internalHost service}";
           listenAddresses = [ ":80" ];
-          extraConfig = proxyConfig service;
+          extraConfig = proxyConfig service true;
         }
       ) services;
 
@@ -53,7 +56,7 @@
         lib.nameValuePair service.publicHost {
           hostName = if cfg.tls then service.publicHost else "http://${service.publicHost}";
           listenAddresses = [ (if cfg.tls then ":443" else ":80") ];
-          extraConfig = proxyConfig service;
+          extraConfig = proxyConfig service false;
         }
       ) publicServices;
 
