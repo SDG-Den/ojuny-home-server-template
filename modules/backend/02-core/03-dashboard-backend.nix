@@ -119,9 +119,6 @@
               app-name = cfg.title;
               hide-footer = true;
             };
-            theme = {
-              contrast-multiplier = 1.1;
-            };
             pages = [
               {
                 name = "Home";
