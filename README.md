@@ -96,8 +96,9 @@ and the upstream Ojuny manual from the `ojuny-manual` input.
 ## Identity
 
 Identity is on by default. Authelia derives its users from the normal accounts
-on the Users page and activates as soon as at least one of them has a usable
-password. The account password hash is reused, so a user who
+on the Users page. Accounts with a usable password are available to the portal;
+accounts with a locked password are skipped. Grafana OIDC turns on once at
+least one account has a password. The account password hash is reused, so a user who
 can sign in to the panel can sign in to the account portal with the same
 password; there is no second identity password and no certificate to install.
 
@@ -117,8 +118,8 @@ created once by a oneshot service.
 Implemented service pages are optional and off by default unless noted:
 
 - DNS is always enabled and always owns port 53.
-- The reverse proxy and identity are enabled by default. Identity activates
-  once a normal account has a password.
+- The reverse proxy and identity are enabled by default. Identity skips
+  accounts with a locked password.
 - `nix-connect` is enabled by default.
 - Pi-hole is internal DNS; dnsmasq forwards to it when enabled.
 - No RAID/ZFS pool management.
