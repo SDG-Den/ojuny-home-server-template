@@ -32,7 +32,7 @@
         ojuny.media.jellyfin.hostName = "jellyfin";
 
         # @option widget = "switch"; label = "Enable Seerr"; group = "Seerr";
-        ojuny.media.jellyfin.seerr.enable = false;
+        ojuny.media.jellyfin.seerr.enable = true;
 
         # @option widget = "spin"; label = "Seerr port"; group = "Seerr"; min = 1; max = 65535;
         ojuny.media.jellyfin.seerr.port = 5056;

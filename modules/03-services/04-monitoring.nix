@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable monitoring"; group = "Monitoring"; description = "Run the monitoring services.";
-        ojuny.monitoring.enable = false;
+        ojuny.monitoring.enable = true;
 
         # @option widget = "dropdown"; label = "Glances exposure"; group = "Glances"; choices = [ "direct" "proxy" ]; description = "Proxy requires the reverse proxy page to be enabled.";
         ojuny.monitoring.expose = "direct";

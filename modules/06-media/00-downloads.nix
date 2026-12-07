@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "qBittorrent"; group = "Downloads"; description = "Run qBittorrent as the media download client.";
-        ojuny.media.downloads.enable = false;
+        ojuny.media.downloads.enable = true;
 
         # @option widget = "spin"; label = "WebUI port"; group = "Downloads"; min = 1; max = 65535; description = "qBittorrent WebUI port.";
         ojuny.media.downloads.port = 8080;
