@@ -109,6 +109,7 @@ Service ports are derived from `ojuny.services`:
 | 80/443 | Caddy |
 | 3000 | Hydra |
 | 3002 | Grafana |
+| 3893 | OpenLDAP, loopback only |
 | 5000 | `nix-serve-ng` |
 | 5055 | `nix-cache-discovery` |
 | 5060/5061 | `nix-connect` |

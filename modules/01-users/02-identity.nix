@@ -14,7 +14,7 @@
     { config, ... }:
     {
       config = {
-        # @option widget = "switch"; label = "Enable single sign-on"; group = "Identity"; description = "Run Authelia and derive its users from the normal accounts on the Users page. Accounts with a locked password are skipped.";
+        # @option widget = "switch"; label = "Enable single sign-on"; group = "Identity"; description = "Run Authelia for public HTTPS single sign-on. Authelia refuses plain HTTP; LAN-only installs use the LDAP bridge instead.";
         ojuny.identity.enable = true;
 
         # @option widget = "text"; label = "Subdomain"; group = "Identity"; description = "Internal subdomain. The portal is served at <subdomain>.<server-hostname>.<top-level-domain>.";

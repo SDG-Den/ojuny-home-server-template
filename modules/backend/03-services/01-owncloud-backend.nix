@@ -16,9 +16,10 @@
         else
           "http://${config.ojuny.network.address}:${toString cfg.port}";
 
-      identityEnabled = config.ojuny.identity.enable;
+      identityTls = config.ojuny.identity.tlsActive;
       identityBase = config.ojuny.identity.baseUrl;
       plainHttp = cfg.publicHost == null || cfg.publicHost == "";
+      oidcEnabled = identityTls && !plainHttp;
     in
     {
       options.ojuny.owncloud = {
@@ -102,10 +103,6 @@
           assertion = !cfg.enable || cfg.generateSecrets || cfg.environmentFile != null;
           message = "ownCloud needs generated secrets or an environment file.";
         }
-        {
-          assertion = !cfg.enable || !plainHttp || identityEnabled;
-          message = "ownCloud over plain HTTP needs identity (Authelia); the embedded IDP requires HTTPS. Set a publicHost with TLS or enable identity.";
-        }
       ];
 
       nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "ocis_5-bin" ];
@@ -122,9 +119,13 @@
           {
             PROXY_TLS = "false";
             NOTIFICATIONS_SMTP_SENDER = "ocis@${config.networking.hostName}.${config.ojuny.domain}";
-          }
-          // lib.optionalAttrs identityEnabled {
             OCIS_EXCLUDE_RUN_SERVICES = "idp";
+            PROXY_ENABLE_BASIC_AUTH = "true";
+            GRAPH_ASSIGN_DEFAULT_USER_ROLE = "false";
+            GRAPH_USERNAME_MATCH = "none";
+            GRAPH_LDAP_SERVER_WRITE_ENABLED = "true";
+          }
+          // lib.optionalAttrs oidcEnabled {
             OCIS_INSECURE = if plainHttp then "true" else "false";
             OCIS_OIDC_ISSUER = identityBase;
             OCIS_OIDC_CLIENT_ID = "ocis";
@@ -142,10 +143,6 @@
             PROXY_AUTOPROVISION_CLAIM_EMAIL = "email";
             PROXY_AUTOPROVISION_CLAIM_DISPLAYNAME = "name";
             PROXY_AUTOPROVISION_CLAIM_GROUPS = "groups";
-            PROXY_ENABLE_BASIC_AUTH = "true";
-            GRAPH_ASSIGN_DEFAULT_USER_ROLE = "false";
-            GRAPH_USERNAME_MATCH = "none";
-            GRAPH_LDAP_SERVER_WRITE_ENABLED = "true";
           };
       };
 

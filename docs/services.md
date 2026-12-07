@@ -15,7 +15,8 @@ stays inactive until a normal account has a usable password.
 | PostgreSQL | on | local socket | Shared database instance |
 | MariaDB | on | local socket | Shared database instance |
 | `nix-connect` | on | 5060/5061 | Device management, pairing and SSH access |
-| Authelia | on | 9091 | SSO; users derived from the Users page, locked accounts skipped |
+| OpenLDAP | on | 3893 | Loopback directory generated from the Users page; `{CRYPT}` hashes shared with PAM |
+| Authelia | optional | 9091 | Public HTTPS SSO only; refuses plain HTTP |
 
 ## Network
 

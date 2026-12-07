@@ -382,7 +382,13 @@
               admin_password = "$__env{GF_SECURITY_ADMIN_PASSWORD}";
               secret_key = "$__env{GF_SECURITY_SECRET_KEY}";
             };
-            "auth.generic_oauth" = lib.mkIf config.ojuny.identity.active {
+            "auth.ldap" = lib.mkIf config.ojuny.ldap.enable {
+              config_file = "${config.ojuny.ldap.stateDir}/grafana-ldap.toml";
+              allow_sign_up = true;
+            };
+            "auth.generic_oauth" = lib.mkIf (
+              config.ojuny.identity.active && cfg.grafana.publicHost != null && cfg.grafana.publicHost != ""
+            ) {
               enabled = true;
               name = "Ojuny Accounts";
               allow_sign_up = true;
@@ -417,8 +423,13 @@
 
         systemd.services.grafana = lib.mkIf grafana {
           serviceConfig.EnvironmentFile = [ cfg.grafana.adminPasswordFile ];
-          requires = lib.optional config.ojuny.identity.active "ojuny-identity-secrets.service";
-          after = lib.optional config.ojuny.identity.active "ojuny-identity-secrets.service";
+          requires =
+            lib.optional config.ojuny.identity.active "ojuny-identity-secrets.service"
+            ++ lib.optional config.ojuny.ldap.enable "ojuny-ldap-secrets.service";
+          after =
+            lib.optional config.ojuny.identity.active "ojuny-identity-secrets.service"
+            ++ lib.optional config.ojuny.ldap.enable "ojuny-ldap-secrets.service"
+            ++ lib.optional config.ojuny.ldap.enable "openldap.service";
         };
 
         systemd.services.ojuny-grafana-secrets = lib.mkIf grafana {

@@ -9,7 +9,6 @@
       hasPublicHost = cfg.publicHost != null && cfg.publicHost != "";
 
       internalFqdn = "${cfg.hostName}.${config.networking.hostName}.${config.ojuny.domain}";
-      internalCookieDomain = "${config.networking.hostName}.${config.ojuny.domain}";
 
       publicBase =
         if hasPublicHost then
@@ -35,7 +34,9 @@
 
       skippedUsers = lib.subtractLists (lib.attrNames usableUsers) (lib.attrNames normalUsers);
 
-      active = cfg.enable && usableUsers != { };
+      tlsActive = cfg.enable && hasPublicHost && config.ojuny.proxy.tls;
+
+      active = tlsActive && usableUsers != { };
 
       usersFile = (pkgs.formats.yaml { }).generate "authelia-users.yml" {
         users = lib.mapAttrs' (
@@ -49,9 +50,16 @@
         ) usableUsers;
       };
 
-      grafanaEnabled = config.ojuny.monitoring.enable && config.ojuny.monitoring.grafana.enable;
+      grafanaEnabled =
+        config.ojuny.monitoring.enable
+        && config.ojuny.monitoring.grafana.enable
+        && config.ojuny.monitoring.grafana.publicHost != null
+        && config.ojuny.monitoring.grafana.publicHost != "";
 
-      owncloudEnabled = config.ojuny.owncloud.enable;
+      owncloudEnabled =
+        config.ojuny.owncloud.enable
+        && config.ojuny.owncloud.publicHost != null
+        && config.ojuny.owncloud.publicHost != "";
 
       owncloudBase =
         if config.ojuny.owncloud.publicHost != null && config.ojuny.owncloud.publicHost != "" then
@@ -134,14 +142,21 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Run Authelia and derive its users from the normal accounts in users.users. Accounts with a locked password are skipped.";
+          description = "Run Authelia for public HTTPS single sign-on. Authelia refuses plain HTTP; LAN-only installs use the LDAP bridge instead.";
+        };
+
+        tlsActive = lib.mkOption {
+          type = lib.types.bool;
+          readOnly = true;
+          default = tlsActive;
+          description = "Whether identity is enabled and a public FQDN with TLS is configured. Authelia refuses plain HTTP.";
         };
 
         active = lib.mkOption {
           type = lib.types.bool;
           readOnly = true;
           default = active;
-          description = "Whether identity is enabled and at least one normal account has a usable password. This gates service OIDC clients; Authelia itself runs whenever identity is enabled.";
+          description = "Whether identity is enabled, a public FQDN with TLS is configured, and at least one normal account has a usable password. This gates service OIDC clients.";
         };
 
         hostName = lib.mkOption {
@@ -208,10 +223,13 @@
             ''
             ++ lib.optional (cfg.enable && usableUsers == { }) ''
               Identity is enabled, but no normal account has a usable password yet. The account portal will have no users until one is set on the Users page.
+            ''
+            ++ lib.optional (cfg.enable && !tlsActive) ''
+              Identity is enabled, but Authelia requires a public FQDN with TLS. Set Public FQDN on the Identity page and enable public TLS; until then services keep local accounts.
             '';
         }
 
-        (lib.mkIf cfg.enable {
+        (lib.mkIf tlsActive {
           environment.etc."ojuny/authelia/users.yml".source = usersFile;
 
         services.authelia.instances.main = {
@@ -256,17 +274,10 @@
               expiration = "1h";
               inactivity = "5m";
               remember_me = "1M";
-              cookies =
-                [
-                  {
-                    domain = internalCookieDomain;
-                    authelia_url = "http://${internalFqdn}";
-                  }
-                ]
-                ++ lib.optional hasPublicHost {
-                  domain = publicCookieDomain;
-                  authelia_url = publicBase;
-                };
+              cookies = lib.optional hasPublicHost {
+                domain = publicCookieDomain;
+                authelia_url = publicBase;
+              };
             };
 
             storage.local.path = "/var/lib/authelia-main/db.sqlite3";
