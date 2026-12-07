@@ -66,7 +66,7 @@
       options.ojuny.proxy = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default = false;
+          default = true;
           description = "Run Caddy and generate virtual hosts for enabled services.";
         };
 
@@ -85,11 +85,15 @@
         localCidrs = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [
+            "127.0.0.0/8"
+            "::1/128"
             "192.168.0.0/16"
             "10.0.0.0/8"
             "172.16.0.0/12"
+            "fc00::/7"
+            "fe80::/10"
           ];
-          description = "Client networks allowed for services marked proxy.localOnly. Defaults to RFC1918 ranges.";
+          description = "Client networks allowed for services marked proxy.localOnly. Defaults to loopback, RFC1918 and private IPv6 ranges.";
         };
 
         openFirewall = lib.mkOption {

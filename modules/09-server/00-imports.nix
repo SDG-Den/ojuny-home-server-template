@@ -19,6 +19,7 @@
       self.modules.nixos.users-identity-backend
       self.modules.nixos.system-webui
       self.modules.nixos.system-dashboard
+      self.modules.nixos.system-manual
       self.modules.nixos.system-packages
       self.modules.nixos.system-nixconnect
       self.modules.nixos.system-theme

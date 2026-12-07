@@ -34,7 +34,7 @@ Pi-hole never listens on port 53.
 
 ## Reverse proxy
 
-Caddy is optional. When enabled, it generates an internal virtual host for every
+Caddy is enabled by default. It generates an internal virtual host for every
 enabled service with `expose = "proxy"`:
 
 ```text
@@ -46,9 +46,11 @@ also gets a public vhost. When `ojuny.proxy.tls` is true, public vhosts are
 served over HTTPS with Caddy automatic TLS. Set `ojuny.proxy.acmeEmail` for
 ACME registration.
 
-A service with `proxy.localOnly = true` is restricted to `ojuny.proxy.localCidrs`
-(default RFC1918 ranges). Non-LAN clients receive `403`. This is used for
-Prometheus and Grafana by default.
+A service with `proxy.localOnly = true` has its internal HTTP vhost restricted
+to `ojuny.proxy.localCidrs` (default loopback, RFC1918 and private IPv6 ranges).
+Non-LAN clients receive `403`. This is the default for internal vhosts,
+including Prometheus and Grafana. A `publicHost` vhost is still served
+separately.
 
 The proxy backend maps each vhost to its internal upstream. Services with
 `expose = "direct"` are opened on the primary network interface instead.
@@ -115,6 +117,7 @@ Service ports are derived from `ojuny.services`:
 | 8080 | qBittorrent |
 | 8081 | Pi-hole web UI |
 | 8082 | Glance |
+| 8083 | Manual |
 | 8787 | `nix-web-gui` |
 | 9090 | Prometheus |
 | 9100 | node exporter |

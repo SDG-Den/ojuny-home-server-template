@@ -158,7 +158,7 @@
           hostName = cfg.hostName;
           publicHost = cfg.publicHost;
           expose = "proxy";
-          proxy.localOnly = cfg.publicHost == null;
+          proxy.localOnly = true;
           dashboard.enable = false;
           health.enable = false;
         };

@@ -35,6 +35,8 @@
 
       skippedUsers = lib.subtractLists (lib.attrNames usableUsers) (lib.attrNames normalUsers);
 
+      active = cfg.enable && usableUsers != { };
+
       usersFile = (pkgs.formats.yaml { }).generate "authelia-users.yml" {
         users = lib.mapAttrs' (
           name: user:
@@ -93,8 +95,15 @@
       options.ojuny.identity = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default = false;
-          description = "Run Authelia and derive its users from the normal accounts in users.users.";
+          default = true;
+          description = "Run Authelia and derive its users from the normal accounts in users.users. It stays inactive until at least one normal account has a usable password.";
+        };
+
+        active = lib.mkOption {
+          type = lib.types.bool;
+          readOnly = true;
+          default = active;
+          description = "Whether identity is enabled and at least one normal account has a usable password.";
         };
 
         hostName = lib.mkOption {
@@ -146,23 +155,26 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
-        assertions = [
-          {
-            assertion = config.ojuny.proxy.enable;
-            message = "Identity requires the reverse proxy. Enable the proxy page first.";
-          }
-          {
-            assertion = usableUsers != { };
-            message = "Identity needs at least one normal user with a hashedPassword. Set a password on the Users page first.";
-          }
-        ];
+      config = lib.mkMerge [
+        {
+          assertions = [
+            {
+              assertion = !cfg.enable || config.ojuny.proxy.enable;
+              message = "Identity requires the reverse proxy. Enable the proxy page first.";
+            }
+          ];
 
-        warnings = lib.optional (skippedUsers != [ ]) ''
-          Identity is enabled, but these users have no usable hashedPassword and are not available to Authelia: ${lib.concatStringsSep ", " skippedUsers}.
-        '';
+          warnings =
+            lib.optional (cfg.enable && skippedUsers != [ ]) ''
+              Identity is enabled, but these users have no usable hashedPassword and are not available to Authelia: ${lib.concatStringsSep ", " skippedUsers}.
+            ''
+            ++ lib.optional (cfg.enable && usableUsers == { }) ''
+              Identity is enabled but inactive until a normal account has a password. Set one on the Users page.
+            '';
+        }
 
-        environment.etc."ojuny/authelia/users.yml".source = usersFile;
+        (lib.mkIf active {
+          environment.etc."ojuny/authelia/users.yml".source = usersFile;
 
         services.authelia.instances.main = {
           enable = true;
@@ -320,7 +332,8 @@
           health.path = "/api/health";
         };
 
-        ojuny.backup.paths = lib.mkAfter [ "/var/lib/authelia-main" ];
-      };
+          ojuny.backup.paths = lib.mkAfter [ "/var/lib/authelia-main" ];
+        })
+      ];
     };
 }
