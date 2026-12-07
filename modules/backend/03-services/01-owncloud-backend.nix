@@ -178,6 +178,7 @@
         path = [
           pkgs.coreutils
           pkgs.gnugrep
+          pkgs.gnused
           pkgs.openssl
         ];
         serviceConfig = {
@@ -207,6 +208,14 @@
           fi
           if ! grep -q '^OCIS_SYSTEM_USER_API_KEY=' "$file"; then
             printf 'OCIS_SYSTEM_USER_API_KEY=%s\n' "$(openssl rand -hex 32)" >> "$file"
+          fi
+          mount_id="$(sed -n 's/^STORAGE_USERS_MOUNT_ID=//p' "$file" | head -n1)"
+          if [ -z "$mount_id" ]; then
+            mount_id="$(cat /proc/sys/kernel/random/uuid)"
+            printf 'STORAGE_USERS_MOUNT_ID=%s\n' "$mount_id" >> "$file"
+          fi
+          if ! grep -q '^GATEWAY_STORAGE_USERS_MOUNT_ID=' "$file"; then
+            printf 'GATEWAY_STORAGE_USERS_MOUNT_ID=%s\n' "$mount_id" >> "$file"
           fi
           if ! grep -q '^COLLABORATION_WOPI_SECRET=' "$file"; then
             printf 'COLLABORATION_WOPI_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$file"
