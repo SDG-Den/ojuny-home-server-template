@@ -102,7 +102,11 @@
         };
 
         services.nginx.virtualHosts.${fqdn}.listen = [
-          "127.0.0.1:${toString cfg.port}"
+          {
+            addr = "127.0.0.1";
+            port = cfg.port;
+            ssl = false;
+          }
         ];
 
         users.users.nextcloud.extraGroups = [ "ldap-clients" ];
