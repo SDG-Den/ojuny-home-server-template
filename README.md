@@ -22,7 +22,7 @@ it.
 - Optional WireGuard VPN.
 - Data mounts, NFS and SMB shares, PostgreSQL and MariaDB.
 - Restic server backups and a restic REST endpoint for client `/home` backups.
-- Optional Docker, Glances, Prometheus/Grafana monitoring, ownCloud and Collabora.
+- Optional Docker, Glances, Prometheus/Grafana monitoring, Nextcloud and Collabora.
 - Optional Hydra and LAN cache.
 - Optional media stack: Prowlarr, Bazarr, Radarr, Sonarr, Lidarr, Jellyfin and
   Seerr.
@@ -34,7 +34,7 @@ flake.nix                 inputs and install-facing apps
 modules/
   01-users/               primary account and service accounts
   02-core/                system, panel, dashboard, packages, nix-connect, theme
-  03-services/            Docker, monitoring, Pi-hole, ownCloud, office
+  03-services/            Docker, monitoring, Pi-hole, Nextcloud, office
   04-storage/             mounts, shares, databases
   05-network/             network, firewall, DNS, proxy, VPN
   06-media/               media stack
@@ -93,6 +93,10 @@ The manual is served at `manual.<hostname>.<domain>` when the reverse proxy is
 enabled. Its landing page links to this template's manual, built from `docs/`,
 and the upstream Ojuny manual from the `ojuny-manual` input.
 
+The bare `<hostname>.<domain>` redirects to the dashboard. The internal LDAP
+page is hidden and always on; its advanced settings appear under **Show hidden**
+in the panel.
+
 ## LDAP
 
 The panel uses PAM against `users.users`. For services, the template runs a
@@ -123,6 +127,24 @@ reverse proxy.
 Web SSO protocols require HTTPS and reject plain HTTP redirects and session
 cookies, so they are not part of the LAN-only HTTP setup. LDAP is used instead
 because it works over loopback and accepts the existing Linux password hashes.
+
+## Nextcloud
+
+Nextcloud is the optional cloud storage service. Enable it on the Nextcloud
+page. It uses the loopback LDAP directory, so Users page accounts sign in with
+their existing password. The generated local fallback account is `admin`:
+
+```console
+ojuny-server password get nextcloud
+```
+
+CalDAV and CardDAV are served by Nextcloud at:
+
+```text
+http://cloud.<hostname>.<domain>/remote.php/dav/
+```
+
+Enable the Office page to add Collabora document editing.
 
 ## Scope
 

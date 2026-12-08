@@ -34,20 +34,22 @@ systemctl status <service>
 journalctl -u <service>
 ```
 
-## ownCloud
+## Nextcloud
 
-The generated admin password is stored at:
+The generated local admin password is stored in:
 
 ```text
-/var/lib/ojuny/ocis/secrets/ocis-admin-password
+/var/lib/ojuny/nextcloud/admin.env
 ```
 
-If the ownCloud config is missing, the init service regenerates `ocis.yaml`.
-If the service secret is wrong, rotate it:
+Read it with:
 
 ```console
-ojuny-ocis-rotate-secrets
+ojuny-server password get nextcloud
 ```
+
+LDAP users sign in with their Users page account. The local `admin` account is
+only for initial recovery and can be changed in the Nextcloud UI.
 
 ## Pi-hole
 

@@ -33,7 +33,7 @@
       self.modules.nixos.system-docker
       self.modules.nixos.system-monitoring
       self.modules.nixos.system-pihole
-      self.modules.nixos.system-owncloud
+      self.modules.nixos.system-nextcloud
       self.modules.nixos.system-office
       self.modules.nixos.system-hydra
       self.modules.nixos.system-cache

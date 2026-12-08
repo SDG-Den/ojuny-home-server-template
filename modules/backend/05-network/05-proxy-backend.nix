@@ -60,7 +60,17 @@
         }
       ) publicServices;
 
-      virtualHosts = internalVhosts // publicVhosts;
+      rootHost = "${config.networking.hostName}.${config.ojuny.domain}";
+
+      rootRedirect = lib.optionalAttrs config.ojuny.dashboard.enable {
+        "${rootHost}" = {
+          hostName = "http://${rootHost}";
+          listenAddresses = [ ":80" ];
+          extraConfig = "redir http://${config.ojuny.dashboard.hostName}.${rootHost}";
+        };
+      };
+
+      virtualHosts = internalVhosts // publicVhosts // rootRedirect;
     in
     {
       options.ojuny.proxy = {

@@ -71,17 +71,10 @@ Keep append-only mode off while the client patch runs `restic forget --prune`.
 
 ## Secrets
 
-OwnCloud and Pi-hole generate their own secrets on first use.
+Nextcloud and Pi-hole generate their own credentials on first use. The Nextcloud
+admin password is created once and can be changed in the Nextcloud UI.
 
-Rotate ownCloud generated secrets:
-
-```console
-ojuny-ocis-rotate-secrets
-```
-
-This replaces `OCIS_JWT_SECRET` and `COLLABORATION_WOPI_SECRET`, then restarts
-ownCloud and the collaboration service. Existing sessions and WOPI tokens are
-invalidated.
+The Nextcloud data directory is included in backups automatically.
 
 Rotate the Pi-hole web password:
 
