@@ -8,6 +8,10 @@
       media = config.ojuny.media;
       seerrBind = if media.expose == "proxy" then "127.0.0.1" else "0.0.0.0";
 
+      # Present once Jellyfin's machine account exists and the local bootstrap
+      # is finished. From then on the LDAP plugin owns authentication.
+      bootstrapMarker = "/var/lib/ojuny/jellyfin-bootstrap-complete";
+
       jellyfinLdapPlugin = pkgs.fetchurl {
         url = "https://github.com/jellyfin/jellyfin-plugin-ldapauth/releases/download/v24/ldap-authentication_24.0.0.0.zip";
         sha256 = "3be1f9d6a6ce9ea375e556dd30136d178a8dbe35cbe866d30d3451dc3ff7e804";
@@ -103,20 +107,39 @@
           };
         };
 
-        # Install the LDAP-Auth plugin and its configuration before Jellyfin
-        # starts, so the Users page account is the Jellyfin login from the
-        # first boot. Jellyfin reads the plugin configuration from
-        # plugins/configurations/<plugin name>.xml, where the plugin name is
-        # "LDAP-Auth" (LdapPlugin.Name upstream).
+        # Phase 1: Jellyfin must start without the LDAP plugin on a fresh
+        # install, because Jellyfin 12 seeds the first user and setting its
+        # password is delegated to the active auth provider. With the LDAP
+        # plugin loaded, ChangePassword throws NotImplementedException and the
+        # machine account never receives a password.
+        systemd.services.ojuny-jellyfin-ldap-uninstall = lib.mkIf cfg.enable {
+          description = "Keep Jellyfin plugin-free until the machine account exists";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "jellyfin.service" ];
+          after = [ "systemd-tmpfiles-setup.service" ];
+          unitConfig.ConditionPathExists = "!${bootstrapMarker}";
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = false;
+          };
+          script = ''
+            set -eu
+            rm -rf ${lib.escapeShellArg "${media.configRoot}/jellyfin/data/plugins/LDAP-Auth"}
+          '';
+        };
+
+        # Phase 2: install the plugin and its configuration, then restart
+        # Jellyfin so LDAP takes over. Runs only after provisioning has
+        # finished with the local account.
         systemd.services.ojuny-jellyfin-ldap = lib.mkIf cfg.enable {
           description = "Install and configure the Jellyfin LDAP plugin";
           wantedBy = [ "multi-user.target" ];
-          before = [ "jellyfin.service" ];
           after = [
+            "ojuny-media-provision.service"
             "ojuny-ldap-secrets.service"
             "systemd-tmpfiles-setup.service"
           ];
-          requires = [ "ojuny-ldap-secrets.service" ];
+          wants = [ "ojuny-media-provision.service" ];
           path = [
             pkgs.coreutils
             pkgs.gnused
@@ -124,9 +147,8 @@
           ];
           serviceConfig = {
             Type = "oneshot";
-            # Not RemainAfterExit: the unit must re-run every time Jellyfin
-            # starts, otherwise a switch that changes this script leaves the
-            # previously generated plugin configuration in place.
+            # Not RemainAfterExit: the unit must re-run whenever this script
+            # changes, so regenerated plugin configuration is never stale.
             RemainAfterExit = false;
             UMask = "0027";
           };
@@ -167,12 +189,14 @@
             EOF
             chown jellyfin:media "$configurations/LDAP-Auth.xml"
             chmod 0640 "$configurations/LDAP-Auth.xml"
+
+            ${pkgs.systemd}/bin/systemctl --no-block try-restart jellyfin.service
           '';
         };
 
         systemd.services.jellyfin = lib.mkIf cfg.enable {
-          after = [ "ojuny-jellyfin-ldap.service" ];
-          wants = [ "ojuny-jellyfin-ldap.service" ];
+          after = [ "ojuny-jellyfin-ldap-uninstall.service" ];
+          wants = [ "ojuny-jellyfin-ldap-uninstall.service" ];
         };
 
         ojuny.services.jellyfin = lib.mkIf cfg.enable {

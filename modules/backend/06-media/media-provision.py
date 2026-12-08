@@ -483,8 +483,18 @@ def main():
             add_prowlarr_applications(prowlarr_key)
             add_prowlarr_indexers(prowlarr_key)
 
-    jellyfin = jellyfin_setup(password, None) if JELLYFIN_ENABLED else None
-    if SEERR_ENABLED:
+    marker = os.environ.get("JELLYFIN_BOOTSTRAP_MARKER", "")
+    bootstrapped = bool(marker) and os.path.exists(marker)
+    jellyfin = None
+    if JELLYFIN_ENABLED and not bootstrapped:
+        jellyfin = jellyfin_setup(password, None)
+        if jellyfin is not None:
+            if marker:
+                with open(marker, "w", encoding="utf-8") as handle:
+                    handle.write("done\n")
+        else:
+            log("warning: Jellyfin bootstrap incomplete, Seerr setup skipped")
+    if SEERR_ENABLED and jellyfin is not None:
         seerr_setup(password, jellyfin)
     log("media provisioning finished")
 
