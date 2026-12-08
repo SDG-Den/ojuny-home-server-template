@@ -112,7 +112,7 @@
             Type = "oneshot";
             RemainAfterExit = true;
             UMask = "0077";
-            ExecStartPost = "${pkgs.systemd}/bin/systemctl try-restart qbittorrent.service";
+            ExecStartPost = "${pkgs.systemd}/bin/systemctl --no-block try-restart qbittorrent.service";
           };
           script = ''
             set -eu
