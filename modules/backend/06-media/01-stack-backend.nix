@@ -90,6 +90,10 @@
           dataDir = "${cfg.configRoot}/prowlarr";
           openFirewall = false;
           settings.server.port = cfg.prowlarr.port;
+          settings.auth = {
+            method = "none";
+            required = "disabled";
+          };
         };
 
         services.bazarr = lib.mkIf cfg.bazarr.enable {
@@ -98,6 +102,7 @@
           group = "media";
           openFirewall = false;
           settings.general.port = cfg.bazarr.port;
+          settings.auth.type = "None";
         };
 
         ojuny.services.prowlarr = lib.mkIf cfg.prowlarr.enable {

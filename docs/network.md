@@ -112,6 +112,7 @@ Service ports are derived from `ojuny.services`:
 | 3893 | OpenLDAP, loopback only |
 | 5000 | `nix-serve-ng` |
 | 5055 | `nix-cache-discovery` |
+| 5056 | Seerr |
 | 5060/5061 | `nix-connect` |
 | 5335 | Pi-hole DNS, localhost only |
 | 61208 | Glances |
@@ -119,8 +120,11 @@ Service ports are derived from `ojuny.services`:
 | 8081 | Pi-hole web UI |
 | 8082 | Glance |
 | 8083 | Manual |
+| 8085 | Nextcloud |
+| 8096 | Jellyfin |
 | 8787 | `nix-web-gui` |
 | 9090 | Prometheus |
 | 9100 | node exporter |
 | 9115 | blackbox exporter |
+| 9980 | Collabora Online |
 | 51820/UDP | WireGuard |

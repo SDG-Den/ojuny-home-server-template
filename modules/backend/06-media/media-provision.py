@@ -107,14 +107,15 @@ def arr_base(port):
     return "http://{}:{}".format(BASE_LOCAL, port)
 
 
-def add_root(base, key, path):
-    status, data = http(base + "/api/v3/rootfolder", headers={"X-Api-Key": key})
+def add_root(base, key, path, api="v3"):
+    root_url = "{}/api/{}/rootfolder".format(base, api)
+    status, data = http(root_url, headers={"X-Api-Key": key})
     if status == 200 and isinstance(data, list):
         if any(item.get("path") == path for item in data):
             log("root folder already present on {}: {}".format(base, path))
             return
     status, body = http(
-        base + "/api/v3/rootfolder",
+        root_url,
         method="POST",
         headers={"X-Api-Key": key},
         data={"path": path},
@@ -224,12 +225,24 @@ def add_prowlarr_indexers(prowlarr_key):
     for wanted in INDEXERS:
         if wanted.lower() in existing_names:
             continue
+
+        def normalise(value):
+            return "".join(ch for ch in str(value or "").lower() if ch.isalnum())
+
+        target = normalise(wanted)
         candidates = [
             item
             for item in schema
-            if (item.get("definitionName") or "").lower() == wanted.lower()
-            or (item.get("name") or "").lower() == wanted.lower()
+            if normalise(item.get("definitionName")) == target
+            or normalise(item.get("name")) == target
         ]
+        if not candidates:
+            candidates = [
+                item
+                for item in schema
+                if normalise(item.get("definitionName")).startswith(target)
+                or normalise(item.get("name")).startswith(target)
+            ]
         if not candidates:
             log("warning: Prowlarr indexer definition not found: {}".format(wanted))
             continue
@@ -255,6 +268,18 @@ def jellyfin_setup(password, opener):
     status, info = http(base + "/System/Info/Public")
     completed = isinstance(info, dict) and info.get("StartupWizardCompleted")
     if not completed:
+        # Jellyfin's wizard must be walked in order. Skipping the
+        # configuration step marks the wizard complete without creating the
+        # first user, which makes every later login fail with HTTP 400.
+        http(
+            base + "/Startup/Configuration",
+            method="POST",
+            data={
+                "UICulture": "en-US",
+                "MetadataCountryCode": "US",
+                "PreferredMetadataLanguage": "en",
+            },
+        )
         status, body = http(
             base + "/Startup/User",
             method="POST",
@@ -269,15 +294,22 @@ def jellyfin_setup(password, opener):
         )
         http(base + "/Startup/Complete", method="POST")
     auth_headers = {
-        "X-Emby-Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"'
+        "X-Emby-Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
+        "Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
     }
-    status, session = http(
-        base + "/Users/AuthenticateByName",
-        method="POST",
-        headers=auth_headers,
-        data={"Username": "admin", "Pw": password},
-    )
-    if status != 200 or not isinstance(session, dict):
+    session = None
+    for attempt in range(10):
+        status, session = http(
+            base + "/Users/AuthenticateByName",
+            method="POST",
+            headers=auth_headers,
+            data={"Username": "admin", "Pw": password},
+        )
+        if status == 200 and isinstance(session, dict):
+            break
+        session = None
+        time.sleep(3)
+    if session is None:
         log("warning: Jellyfin authentication failed: {} {}".format(status, session))
         return None
     token = session.get("AccessToken", "")
@@ -431,7 +463,7 @@ def main():
     for port, data_dir, path in apps:
         key = api_key(data_dir)
         if key:
-            add_root(arr_base(port), key, path)
+            add_root(arr_base(port), key, path, "v1" if port == LIDARR_PORT else "v3")
 
     if QBIT_ENABLED:
         for port, data_dir, category in (

@@ -42,6 +42,9 @@
             handle.write("Accepted=true\n\n")
             handle.write("[Preferences]\n")
             handle.write("WebUI\\Address=127.0.0.1\n")
+            handle.write("WebUI\\AuthSubnetWhitelist=127.0.0.1/32\n")
+            handle.write("WebUI\\AuthSubnetWhitelistEnabled=true\n")
+            handle.write("WebUI\\LocalHostAuth=false\n")
             handle.write("WebUI\\Username=admin\n")
             handle.write("WebUI\\Password_PBKDF2={}\n".format(value))
       '';

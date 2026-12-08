@@ -45,6 +45,24 @@ to the directory; other LDAP-capable services can use the same base DN.
 
 Collabora is wired to Nextcloud through the Richdocuments app.
 
+## Credentials
+
+The Users page account is the normal login for every LDAP-capable service:
+Nextcloud, Grafana and Jellyfin. Collabora is reached through Nextcloud, and
+Seerr authenticates through the Jellyfin account.
+
+| Service | Login |
+| --- | --- |
+| Nextcloud, Grafana, Jellyfin | Users page account (LDAP) |
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr | no login prompt; the reverse proxy is the access boundary |
+| qBittorrent | user `admin`, password from `ojuny-server password get qbittorrent` |
+| Pi-hole | password from `ojuny-server password get pihole` |
+
+Jellyfin needs the LDAP-Auth plugin installed once from its plugin catalog, then
+configured with base DN `ou=people,dc=ojuny,dc=lan`, filter `(uid=%s)`, bind DN
+`cn=admin,dc=ojuny,dc=lan` and the password from
+`ojuny-server password get ldap`.
+
 ## Build
 
 | Service | Default | Port | Notes |

@@ -39,6 +39,10 @@
           group = "media";
           openFirewall = false;
           settings.server.port = cfg.port;
+          settings.auth = {
+            method = "none";
+            required = "disabled";
+          };
         };
 
         ojuny.services.radarr = lib.mkIf cfg.enable {
