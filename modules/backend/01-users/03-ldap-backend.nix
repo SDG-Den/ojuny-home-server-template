@@ -249,11 +249,11 @@
               member_of = "cn"
 
               [[servers.group_mappings]]
-              group_dn = "admins"
+              group_dn = "cn=admins,ou=groups,${cfg.baseDn}"
               org_role = "Admin"
 
               [[servers.group_mappings]]
-              group_dn = "users"
+              group_dn = "cn=users,ou=groups,${cfg.baseDn}"
               org_role = "Viewer"
             EOF
               chown grafana:grafana "$grafana_file"
