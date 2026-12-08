@@ -199,7 +199,9 @@
           ];
           serviceConfig = {
             Type = "oneshot";
-            RemainAfterExit = true;
+            # Must re-run whenever this script changes, so regenerated client
+            # configuration is never left stale after a switch.
+            RemainAfterExit = false;
             UMask = "0077";
             ExecStartPost = "${pkgs.systemd}/bin/systemctl --no-block try-restart openldap.service";
           };
@@ -244,7 +246,7 @@
               username = "uid"
               name = "cn"
               email = "mail"
-              member_of = "dn"
+              member_of = "cn"
 
               [[servers.group_mappings]]
               group_dn = "admins"

@@ -100,6 +100,11 @@
           "d ${cfg.profileDir} 0755 ${config.services.qbittorrent.user} ${config.services.qbittorrent.group} -"
         ];
 
+        systemd.services.qbittorrent = lib.mkIf cfg.enable {
+          wants = [ "ojuny-qbittorrent-secrets.service" ];
+          after = [ "ojuny-qbittorrent-secrets.service" ];
+        };
+
         systemd.services.ojuny-qbittorrent-secrets = lib.mkIf cfg.enable {
           description = "Generate the qBittorrent WebUI password";
           wantedBy = [ "multi-user.target" ];
@@ -113,7 +118,7 @@
           ];
           serviceConfig = {
             Type = "oneshot";
-            RemainAfterExit = true;
+            RemainAfterExit = false;
             UMask = "0077";
             ExecStartPost = "${pkgs.systemd}/bin/systemctl --no-block try-restart qbittorrent.service";
           };
