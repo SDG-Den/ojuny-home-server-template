@@ -382,6 +382,7 @@
               secret_key = "$__env{GF_SECURITY_SECRET_KEY}";
             };
             "auth.ldap" = {
+              enabled = true;
               config_file = "${config.ojuny.ldap.stateDir}/grafana-ldap.toml";
               allow_sign_up = true;
             };

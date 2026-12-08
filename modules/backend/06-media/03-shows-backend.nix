@@ -39,6 +39,12 @@
           group = "media";
           openFirewall = false;
           settings.server.port = cfg.port;
+          # Local-only services: the reverse proxy is the access boundary.
+          # Without this Sonarr demands a local management account on first use.
+          settings.auth = {
+            method = "none";
+            required = "disabled";
+          };
         };
 
         ojuny.services.sonarr = lib.mkIf cfg.enable {

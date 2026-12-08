@@ -2,11 +2,16 @@
 
 {
   flake.modules.nixos.media-jellyfin-backend =
-    { config, lib, ... }:
+    { config, lib, pkgs, ... }:
     let
       cfg = config.ojuny.media.jellyfin;
       media = config.ojuny.media;
       seerrBind = if media.expose == "proxy" then "127.0.0.1" else "0.0.0.0";
+
+      jellyfinLdapPlugin = pkgs.fetchurl {
+        url = "https://github.com/jellyfin/jellyfin-plugin-ldapauth/releases/download/v24/ldap-authentication_24.0.0.0.zip";
+        sha256 = "3be1f9d6a6ce9ea375e556dd30136d178a8dbe35cbe866d30d3451dc3ff7e804";
+      };
     in
     {
       options.ojuny.media.jellyfin = {
@@ -96,6 +101,75 @@
             type = cfg.hardwareType;
             device = if cfg.hardwareDevice != "" then cfg.hardwareDevice else null;
           };
+        };
+
+        # Install the LDAP-Auth plugin and its configuration before Jellyfin
+        # starts, so the Users page account is the Jellyfin login from the
+        # first boot. Jellyfin reads the plugin configuration from
+        # plugins/configurations/<plugin name>.xml, where the plugin name is
+        # "LDAP-Auth" (LdapPlugin.Name upstream).
+        systemd.services.ojuny-jellyfin-ldap = lib.mkIf cfg.enable {
+          description = "Install and configure the Jellyfin LDAP plugin";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "jellyfin.service" ];
+          after = [
+            "ojuny-ldap-secrets.service"
+            "systemd-tmpfiles-setup.service"
+          ];
+          requires = [ "ojuny-ldap-secrets.service" ];
+          path = [
+            pkgs.coreutils
+            pkgs.gnused
+            pkgs.unzip
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            UMask = "0027";
+          };
+          script = ''
+            set -eu
+            data=${lib.escapeShellArg "${media.configRoot}/jellyfin/data"}
+            plugin="$data/plugins/LDAP-Auth"
+            configurations="$data/plugins/configurations"
+            install -d -m 0750 -o jellyfin -g media "$data/plugins" "$configurations"
+            rm -rf "$plugin"
+            install -d -m 0750 -o jellyfin -g media "$plugin"
+            unzip -q -o ${jellyfinLdapPlugin} -d "$plugin"
+            chown -R jellyfin:media "$plugin"
+
+            password="$(sed -n 's/^LDAP_ADMIN_PASSWORD=//p' ${lib.escapeShellArg "${config.ojuny.ldap.stateDir}/admin-password"})"
+            cat > "$configurations/LDAP-Auth.xml" <<EOF
+            <?xml version="1.0" encoding="utf-8"?>
+            <PluginConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+              <LdapServer>127.0.0.1</LdapServer>
+              <LdapPort>${toString config.ojuny.ldap.port}</LdapPort>
+              <UseSsl>false</UseSsl>
+              <UseStartTls>false</UseStartTls>
+              <SkipSslVerify>false</SkipSslVerify>
+              <LdapBindUser>cn=admin,${config.ojuny.ldap.baseDn}</LdapBindUser>
+              <LdapBindPassword>$password</LdapBindPassword>
+              <LdapBaseDn>ou=people,${config.ojuny.ldap.baseDn}</LdapBaseDn>
+              <LdapSearchFilter>(uid=%s)</LdapSearchFilter>
+              <LdapAdminBaseDn>ou=groups,${config.ojuny.ldap.baseDn}</LdapAdminBaseDn>
+              <LdapAdminFilter>(memberUid=%s)</LdapAdminFilter>
+              <EnableLdapAdminFilterMemberUid>true</EnableLdapAdminFilterMemberUid>
+              <LdapSearchAttributes>uid, cn, mail</LdapSearchAttributes>
+              <CreateUsersFromLdap>true</CreateUsersFromLdap>
+              <LdapUidAttribute>uid</LdapUidAttribute>
+              <LdapUsernameAttribute>uid</LdapUsernameAttribute>
+              <LdapPasswordAttribute>userPassword</LdapPasswordAttribute>
+              <EnableAllFolders>true</EnableAllFolders>
+            </PluginConfiguration>
+            EOF
+            chown jellyfin:media "$configurations/LDAP-Auth.xml"
+            chmod 0640 "$configurations/LDAP-Auth.xml"
+          '';
+        };
+
+        systemd.services.jellyfin = lib.mkIf cfg.enable {
+          after = [ "ojuny-jellyfin-ldap.service" ];
+          wants = [ "ojuny-jellyfin-ldap.service" ];
         };
 
         ojuny.services.jellyfin = lib.mkIf cfg.enable {
