@@ -42,9 +42,11 @@
             domain-needed = true;
             bogus-priv = true;
             server = upstreams;
-            address = lib.mapAttrsToList (
-              _: service: "/${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}/${address}"
-            ) services;
+            address =
+              [ "/${config.networking.hostName}.${config.ojuny.domain}/${address}" ]
+              ++ lib.mapAttrsToList (
+                _: service: "/${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}/${address}"
+              ) services;
           };
         };
 

@@ -5,57 +5,15 @@
     { config, lib, ... }:
     let
       cfg = config.ojuny.office;
-      owncloud = config.ojuny.owncloud;
       serviceDomain = "${config.networking.hostName}.${config.ojuny.domain}";
-      ocisUrl = config.services.ocis.url;
-      collaboraUrl = "http://${cfg.collaboraHostName}.${serviceDomain}";
-      wopiUrl = "http://${cfg.wopiHostName}.${serviceDomain}";
-      csp = ''
-        directives:
-          child-src:
-            - "'self'"
-          connect-src:
-            - "'self'"
-            - "'blob:'"
-            - "${ocisUrl}"
-            - "${collaboraUrl}"
-            - "${wopiUrl}"
-          default-src:
-            - "'none'"
-          font-src:
-            - "'self'"
-            - "'data:'"
-          frame-ancestors:
-            - "'self'"
-          frame-src:
-            - "'self'"
-            - "'blob:'"
-            - "${collaboraUrl}"
-          img-src:
-            - "'self'"
-            - "'data:'"
-            - "'blob:'"
-          manifest-src:
-            - "'self'"
-          media-src:
-            - "'self'"
-          object-src:
-            - "'self'"
-            - "'blob:'"
-          script-src:
-            - "'self'"
-            - "'unsafe-inline'"
-          style-src:
-            - "'self'"
-            - "'unsafe-inline'"
-      '';
+      nextcloudHost = "${config.ojuny.nextcloud.hostName}.${serviceDomain}";
     in
     {
       options.ojuny.office = {
         enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "Run Collabora Online and the ownCloud collaboration service.";
+          description = "Run Collabora Online for Nextcloud document editing.";
         };
 
         collaboraPort = lib.mkOption {
@@ -64,98 +22,52 @@
           description = "Internal Collabora port.";
         };
 
-        wopiPort = lib.mkOption {
-          type = lib.types.port;
-          default = 9300;
-          description = "Internal ownCloud WOPI port.";
-        };
-
         collaboraHostName = lib.mkOption {
           type = lib.types.str;
           default = "collabora";
           description = "Subdomain label for Collabora. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
-        };
-
-        wopiHostName = lib.mkOption {
-          type = lib.types.str;
-          default = "wopi";
-          description = "Subdomain label for the WOPI endpoint. The internal FQDN is <hostName>.<server-hostname>.<top-level-domain>.";
         };
       };
 
       config = {
         assertions = [
           {
-            assertion = !cfg.enable || config.ojuny.owncloud.enable;
-          message = "Office requires the ownCloud service to be enabled.";
-        }
-        {
-          assertion = !cfg.enable || config.ojuny.proxy.enable;
-          message = "Office requires the reverse proxy to be enabled.";
-        }
-        {
-          assertion = !cfg.enable || owncloud.generateSecrets || owncloud.environmentFile != null;
-          message = "Office needs generated ownCloud secrets or an ownCloud environment file.";
-        }
-      ];
-
-      services.collabora-online = lib.mkIf cfg.enable {
-        enable = true;
-        port = cfg.collaboraPort;
-        aliasGroups = [
+            assertion = !cfg.enable || config.ojuny.nextcloud.enable;
+            message = "Office requires the Nextcloud service to be enabled.";
+          }
           {
-            host = "http://${cfg.wopiHostName}.${serviceDomain}:80";
-            aliases = [ "http://${cfg.wopiHostName}\\.${serviceDomain}:80" ];
+            assertion = !cfg.enable || config.ojuny.proxy.enable;
+            message = "Office requires the reverse proxy to be enabled.";
           }
         ];
-        settings.storage.wopi."@allow" = true;
-        extraArgs = [
-          "--o:ssl.enable=false"
-          "--o:ssl.termination=true"
-        ];
-      };
 
-      environment.etc = lib.mkIf cfg.enable {
-        "ocis/csp.yaml".text = csp;
-      };
+        services.collabora-online = lib.mkIf cfg.enable {
+          enable = true;
+          port = cfg.collaboraPort;
+          aliasGroups = [
+            {
+              host = "http://${nextcloudHost}";
+              aliases = [ "http://${nextcloudHost}" ];
+            }
+          ];
+          settings.storage.wopi."@allow" = true;
+          extraArgs = [
+            "--o:ssl.enable=false"
+            "--o:ssl.termination=true"
+          ];
+        };
 
-      services.ocis.environment = lib.mkIf cfg.enable {
-        PROXY_CSP_CONFIG_FILE_LOCATION = "/etc/ocis/csp.yaml";
-        COLLABORA_DOMAIN = "${cfg.collaboraHostName}.${serviceDomain}";
-        FRONTEND_APP_HANDLER_SECURE_VIEW_APP_ADDR = "com.owncloud.api.collaboration.CollaboraOnline";
-        COLLABORATION_GRPC_ADDR = "127.0.0.1:9301";
-        COLLABORATION_HTTP_ADDR = "127.0.0.1:${toString cfg.wopiPort}";
-        COLLABORATION_APP_NAME = "CollaboraOnline";
-        COLLABORATION_APP_PRODUCT = "Collabora";
-        COLLABORATION_APP_ADDR = collaboraUrl;
-        COLLABORATION_APP_INSECURE = "true";
-        COLLABORATION_WOPI_SRC = wopiUrl;
-        COLLABORATION_LOG_LEVEL = "info";
-      };
-
-      ojuny.services.collabora = lib.mkIf cfg.enable {
-        enable = true;
-        displayName = "Collabora";
-        description = "Collabora Online document server";
-        port = cfg.collaboraPort;
-        protocol = "http";
-        hostName = cfg.collaboraHostName;
-        expose = "proxy";
-        dashboard.enable = false;
-        health.enable = false;
-      };
-
-      ojuny.services.wopi = lib.mkIf cfg.enable {
-        enable = true;
-        displayName = "WOPI";
-        description = "ownCloud WOPI endpoint";
-        port = cfg.wopiPort;
-        protocol = "http";
-        hostName = cfg.wopiHostName;
-        expose = "proxy";
-        dashboard.enable = false;
-        health.enable = false;
-      };
+        ojuny.services.collabora = lib.mkIf cfg.enable {
+          enable = true;
+          displayName = "Collabora";
+          description = "Collabora Online document server";
+          port = cfg.collaboraPort;
+          protocol = "http";
+          hostName = cfg.collaboraHostName;
+          expose = "proxy";
+          dashboard.enable = false;
+          health.enable = false;
+        };
       };
     };
 }

@@ -15,7 +15,7 @@ stays inactive until a normal account has a usable password.
 | PostgreSQL | on | local socket | Shared database instance |
 | MariaDB | on | local socket | Shared database instance |
 | `nix-connect` | on | 5060/5061 | Device management, pairing and SSH access |
-| OpenLDAP | on | 3893 | Loopback directory generated from the Users page; `{CRYPT}` hashes shared with PAM |
+| OpenLDAP | always on | 3893 | Loopback directory generated from the Users page; `{CRYPT}` hashes shared with PAM; page hidden |
 
 ## Network
 
@@ -40,10 +40,10 @@ to the directory; other LDAP-capable services can use the same base DN.
 | Glances | off | 61208 | Lightweight host overview |
 | Prometheus | off | 9090 | Metrics and alert rules |
 | Grafana | off | 3002 | Dashboards and alerting |
-| ownCloud Infinite Scale | off | 9200 | Native `services.ocis`; generated config and secrets |
-| Collabora Online | off | 9980 internal | Office integration with ownCloud |
+| Nextcloud | off | 8085 internal | Files, WebDAV, CalDAV, CardDAV; LDAP and Collabora integration |
+| Collabora Online | off | 9980 internal | Document editing for Nextcloud |
 
-Office also creates an internal WOPI endpoint on port 9300.
+Collabora is wired to Nextcloud through the Richdocuments app.
 
 ## Build
 

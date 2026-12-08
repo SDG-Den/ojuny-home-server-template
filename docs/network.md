@@ -106,7 +106,7 @@ Service ports are derived from `ojuny.services`:
 | --- | --- |
 | 22 | SSH through `nix-connect` |
 | 53 | dnsmasq |
-| 80/443 | Caddy |
+| 80/443 | Caddy; bare `<hostname>.<domain>` redirects to the dashboard |
 | 3000 | Hydra |
 | 3002 | Grafana |
 | 3893 | OpenLDAP, loopback only |

@@ -41,6 +41,7 @@
             handle.write("[LegalNotice]\n")
             handle.write("Accepted=true\n\n")
             handle.write("[Preferences]\n")
+            handle.write("WebUI\\Address=127.0.0.1\n")
             handle.write("WebUI\\Username=admin\n")
             handle.write("WebUI\\Password_PBKDF2={}\n".format(value))
       '';

@@ -5,6 +5,7 @@
   order = 40;
   description = "Loopback LDAP bridge using the same Linux password hashes";
   category = "01-Users";
+  hidden = true;
 */
 
 { self, ... }:
@@ -16,9 +17,6 @@
       imports = [ self.modules.nixos.users-ldap-backend ];
 
       config = {
-        # @option widget = "switch"; label = "Enable LDAP"; group = "LDAP"; description = "Run a loopback OpenLDAP directory generated from the Users page. LDAP binds reuse the Linux password hash.";
-        ojuny.ldap.enable = true;
-
         # @option widget = "spin"; label = "Port"; group = "LDAP"; min = 1; max = 65535; advanced = true; description = "Loopback LDAP listener port.";
         ojuny.ldap.port = 3893;
 

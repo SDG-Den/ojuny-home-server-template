@@ -236,6 +236,6 @@ For a new service:
 
 - Docker: `modules/03-services/05-docker.nix`
 - Monitoring: `modules/03-services/04-monitoring.nix`
-- ownCloud: `modules/03-services/01-owncloud.nix`
+- Nextcloud: `modules/03-services/01-nextcloud.nix`
 - Media stack: `modules/06-media/01-stack.nix`
 - Extra daemons: `modules/09-server/01-extra-daemons.nix`

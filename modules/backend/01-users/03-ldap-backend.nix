@@ -73,6 +73,12 @@
         cn: admins
         gidNumber: 101
         ${memberLines adminUsers}
+
+        dn: cn=admin,ou=groups,${cfg.baseDn}
+        objectClass: posixGroup
+        cn: admin
+        gidNumber: 102
+        ${memberLines adminUsers}
       '';
 
       grafanaEnabled = config.ojuny.monitoring.enable && config.ojuny.monitoring.grafana.enable;
@@ -87,12 +93,6 @@
     in
     {
       options.ojuny.ldap = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Run a loopback OpenLDAP directory whose users are generated from users.users. LDAP binds validate the same {CRYPT} hash as PAM.";
-        };
-
         port = lib.mkOption {
           type = lib.types.port;
           default = 3893;
@@ -112,7 +112,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         assertions = [
           {
             assertion = builtins.match "dc=[a-zA-Z0-9-]+,dc=[a-zA-Z0-9-]+" cfg.baseDn != null;
@@ -183,6 +183,7 @@
         };
 
         users.groups.ldap-clients = { };
+        users.users.${config.ojuny.primaryUser}.extraGroups = [ "ldap-clients" ];
 
         systemd.services.ojuny-ldap-secrets = {
           description = "Generate the LDAP bind credential and client configuration";
@@ -191,12 +192,16 @@
           after = [ "systemd-tmpfiles-setup.service" ];
           path = [
             pkgs.coreutils
+            pkgs.gnugrep
+            pkgs.gnused
             pkgs.openssl
+            pkgs.systemd
           ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
             UMask = "0077";
+            ExecStartPost = "${pkgs.systemd}/bin/systemctl try-restart openldap.service";
           };
           script = ''
             set -eu
@@ -205,12 +210,15 @@
 
             password_file="$state_dir/admin-password"
             if [ ! -s "$password_file" ]; then
-              openssl rand -hex 24 > "$password_file"
+              printf 'LDAP_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 24)" > "$password_file"
+            fi
+            if ! grep -q '^LDAP_ADMIN_PASSWORD=' "$password_file"; then
+              printf 'LDAP_ADMIN_PASSWORD=%s\n' "$(cat "$password_file")" > "$password_file"
             fi
             chown root:ldap-clients "$password_file"
             chmod 0640 "$password_file"
 
-            password="$(cat "$password_file")"
+            password="$(sed -n 's/^LDAP_ADMIN_PASSWORD=//p' "$password_file")"
             hash_file="$state_dir/root-pw-hash"
             printf '{CRYPT}%s' "$(openssl passwd -6 "$password")" > "$hash_file"
             chown openldap:openldap "$hash_file"

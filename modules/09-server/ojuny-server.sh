@@ -9,7 +9,7 @@ Usage:
   ojuny-server password set <service>
   ojuny-server password rotate <service>
 
-Services: pihole, media, grafana, qbittorrent
+Services: pihole, media, grafana, qbittorrent, ldap, nextcloud
 EOF
 }
 
@@ -24,6 +24,8 @@ service_file() {
     media) printf '%s\n' "/var/lib/ojuny/media/admin.env" ;;
     grafana) printf '%s\n' "/var/lib/ojuny/grafana/admin.env" ;;
     qbittorrent) printf '%s\n' "/var/lib/ojuny/qbittorrent/admin.env" ;;
+    ldap) printf '%s\n' "/var/lib/ojuny/ldap/admin-password" ;;
+    nextcloud) printf '%s\n' "/var/lib/ojuny/nextcloud/admin.env" ;;
     *) return 1 ;;
   esac
 }
@@ -34,6 +36,8 @@ service_key() {
     media) printf '%s\n' "MEDIA_ADMIN_PASSWORD" ;;
     grafana) printf '%s\n' "GF_SECURITY_ADMIN_PASSWORD" ;;
     qbittorrent) printf '%s\n' "QBITTORRENT_PASSWORD" ;;
+    ldap) printf '%s\n' "LDAP_ADMIN_PASSWORD" ;;
+    nextcloud) printf '%s\n' "NEXTCLOUD_ADMIN_PASSWORD" ;;
     *) return 1 ;;
   esac
 }
@@ -44,6 +48,8 @@ service_unit() {
     media) printf '%s\n' "ojuny-media-provision.service" ;;
     grafana) printf '%s\n' "grafana.service" ;;
     qbittorrent) printf '%s\n' "ojuny-qbittorrent-secrets.service" ;;
+    ldap) printf '%s\n' "ojuny-ldap-secrets.service" ;;
+    nextcloud) printf '%s\n' "ojuny-nextcloud-secrets.service" ;;
     *) return 1 ;;
   esac
 }
@@ -81,7 +87,7 @@ restart_unit() {
 
 password_list() {
   local service file
-  for service in pihole media grafana qbittorrent; do
+  for service in pihole media grafana qbittorrent ldap nextcloud; do
     file="$(service_file "$service")"
     printf '%-12s %s\n' "$service" "$file"
   done
@@ -101,6 +107,7 @@ password_set() {
   local service="${1:-}"
   local file key unit value confirm
   [ -n "$service" ] || die "password set needs a service"
+  [ "$service" = nextcloud ] && die "change the Nextcloud admin password in the Nextcloud UI"
   file="$(service_file "$service")" || die "unknown service: $service"
   key="$(service_key "$service")"
   unit="$(service_unit "$service")"
@@ -121,6 +128,7 @@ password_rotate() {
   local service="${1:-}"
   local file key unit value
   [ -n "$service" ] || die "password rotate needs a service"
+  [ "$service" = nextcloud ] && die "change the Nextcloud admin password in the Nextcloud UI"
   file="$(service_file "$service")" || die "unknown service: $service"
   key="$(service_key "$service")"
   unit="$(service_unit "$service")"
