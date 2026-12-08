@@ -40,13 +40,13 @@
         with open(config_file, "w", encoding="utf-8") as handle:
             handle.write("[LegalNotice]\n")
             handle.write("Accepted=true\n\n")
-            handle.write("[Preferences]\n")
-            handle.write("WebUI\\Address=127.0.0.1\n")
-            handle.write("WebUI\\AuthSubnetWhitelist=127.0.0.1/32\n")
-            handle.write("WebUI\\AuthSubnetWhitelistEnabled=true\n")
-            handle.write("WebUI\\LocalHostAuth=false\n")
-            handle.write("WebUI\\Username=admin\n")
-            handle.write("WebUI\\Password_PBKDF2={}\n".format(value))
+            handle.write("[WebUI]\n")
+            handle.write("Address=127.0.0.1\n")
+            handle.write("AuthSubnetWhitelist=127.0.0.1/32\n")
+            handle.write("AuthSubnetWhitelistEnabled=true\n")
+            handle.write("LocalHostAuth=false\n")
+            handle.write("Username=admin\n")
+            handle.write("Password_PBKDF2={}\n".format(value))
       '';
     in
     {

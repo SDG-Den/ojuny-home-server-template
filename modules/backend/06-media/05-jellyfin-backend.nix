@@ -150,9 +150,9 @@
               <LdapBindUser>cn=admin,${config.ojuny.ldap.baseDn}</LdapBindUser>
               <LdapBindPassword>$password</LdapBindPassword>
               <LdapBaseDn>ou=people,${config.ojuny.ldap.baseDn}</LdapBaseDn>
-              <LdapSearchFilter>(uid=%s)</LdapSearchFilter>
+              <LdapSearchFilter>(uid={username})</LdapSearchFilter>
               <LdapAdminBaseDn>ou=groups,${config.ojuny.ldap.baseDn}</LdapAdminBaseDn>
-              <LdapAdminFilter>(memberUid=%s)</LdapAdminFilter>
+              <LdapAdminFilter>(memberUid={username})</LdapAdminFilter>
               <EnableLdapAdminFilterMemberUid>true</EnableLdapAdminFilterMemberUid>
               <LdapSearchAttributes>uid, cn, mail</LdapSearchAttributes>
               <CreateUsersFromLdap>true</CreateUsersFromLdap>
