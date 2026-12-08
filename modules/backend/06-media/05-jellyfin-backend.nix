@@ -124,7 +124,10 @@
           ];
           serviceConfig = {
             Type = "oneshot";
-            RemainAfterExit = true;
+            # Not RemainAfterExit: the unit must re-run every time Jellyfin
+            # starts, otherwise a switch that changes this script leaves the
+            # previously generated plugin configuration in place.
+            RemainAfterExit = false;
             UMask = "0027";
           };
           script = ''

@@ -64,7 +64,7 @@
           ];
           serviceConfig = {
             Type = "oneshot";
-            RemainAfterExit = true;
+            RemainAfterExit = false;
             UMask = "0077";
           };
           script = ''
