@@ -76,11 +76,11 @@
       };
 
       config = {
+        # Jellyfin's own module (services.jellyfin) creates and owns
+        # configDir/dataDir/logDir/cacheDir as the Jellyfin user. Do not add
+        # competing rules here: they would leave the directories owned by
+        # root:media, which the unit cannot write to under PrivateUsers.
         systemd.tmpfiles.rules = lib.mkIf (cfg.enable || cfg.seerr.enable) [
-          "d ${media.configRoot}/jellyfin 0775 root media -"
-          "d ${media.configRoot}/jellyfin/config 0775 root media -"
-          "d ${media.configRoot}/jellyfin/data 0775 root media -"
-          "d ${media.root}/cache/jellyfin 0775 root media -"
           "d ${media.configRoot}/seerr 0775 1000 1000 -"
         ];
 

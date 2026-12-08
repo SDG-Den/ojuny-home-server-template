@@ -70,7 +70,13 @@
           script = ''
             set -eu
             file=${lib.escapeShellArg cfg.adminPasswordFile}
-            install -d -m 0700 "$(dirname "$file")"
+            dir="$(dirname "$file")"
+            # The password file lives in the shared media root. Never tighten
+            # the mode of a directory that already exists: other services run
+            # as different users and must still be able to traverse it.
+            if [ ! -d "$dir" ]; then
+              install -d -m 0755 "$dir"
+            fi
             touch "$file"
             chmod 0600 "$file"
             if ! grep -q '^MEDIA_ADMIN_PASSWORD=' "$file"; then
