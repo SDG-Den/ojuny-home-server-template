@@ -101,7 +101,7 @@
           extraAppsEnable = true;
         };
 
-        services.nginx.virtualHosts.${fqdn}.listenAddresses = [
+        services.nginx.virtualHosts.${fqdn}.listen = [
           "127.0.0.1:${toString cfg.port}"
         ];
 

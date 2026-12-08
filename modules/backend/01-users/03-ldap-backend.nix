@@ -201,7 +201,7 @@
             Type = "oneshot";
             RemainAfterExit = true;
             UMask = "0077";
-            ExecStartPost = "${pkgs.systemd}/bin/systemctl try-restart openldap.service";
+            ExecStartPost = "${pkgs.systemd}/bin/systemctl --no-block try-restart openldap.service";
           };
           script = ''
             set -eu
