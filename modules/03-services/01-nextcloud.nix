@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable Nextcloud"; group = "Nextcloud"; description = "Run Nextcloud with files, WebDAV, calendars, contacts and document editing.";
-        ojuny.nextcloud.enable = false;
+        ojuny.nextcloud.enable = true;
 
         # @option widget = "text"; label = "Subdomain"; group = "Nextcloud"; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.nextcloud.hostName = "cloud";
