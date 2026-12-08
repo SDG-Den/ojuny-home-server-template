@@ -92,7 +92,7 @@
           settings.server.port = cfg.prowlarr.port;
           settings.auth = {
             method = "none";
-            required = "disabled";
+            required = "DisabledForLocalAddresses";
           };
         };
 

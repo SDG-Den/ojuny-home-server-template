@@ -244,14 +244,14 @@
               username = "uid"
               name = "cn"
               email = "mail"
-              member_of = "cn"
+              member_of = "dn"
 
               [[servers.group_mappings]]
-              group_dn = "cn=admins,ou=groups,${cfg.baseDn}"
+              group_dn = "admins"
               org_role = "Admin"
 
               [[servers.group_mappings]]
-              group_dn = "cn=users,ou=groups,${cfg.baseDn}"
+              group_dn = "users"
               org_role = "Viewer"
             EOF
               chown grafana:grafana "$grafana_file"
