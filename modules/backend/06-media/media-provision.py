@@ -287,6 +287,11 @@ def jellyfin_setup(password, opener):
         )
         if status not in (200, 204):
             log("warning: Jellyfin startup user failed: {} {}".format(status, body))
+            # Do not complete the wizard: leaving it open lets the next run
+            # retry. Completing it here would mark setup as done while the
+            # first user still has no password, which makes every later login
+            # fail with 401 and is not recoverable through the API.
+            return None
         http(
             base + "/Startup/RemoteAccess",
             method="POST",
