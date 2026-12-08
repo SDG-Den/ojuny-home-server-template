@@ -131,6 +131,7 @@
             JELLYFIN_ENABLE = if cfg.jellyfin.enable then "1" else "0";
             JELLYFIN_PORT = "8096";
             JELLYFIN_BOOTSTRAP_MARKER = "/var/lib/ojuny/jellyfin-bootstrap-complete";
+            JELLYFIN_CONFIG_DIR = "${cfg.configRoot}/jellyfin/config";
             SEERR_ENABLE = if cfg.jellyfin.seerr.enable then "1" else "0";
             SEERR_PORT = toString cfg.jellyfin.seerr.port;
           };

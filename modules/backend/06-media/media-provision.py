@@ -261,12 +261,45 @@ def add_prowlarr_indexers(prowlarr_key):
             log("warning: Prowlarr indexer {} failed: {} {}".format(wanted, status, body))
 
 
+def reopen_wizard():
+    # Jellyfin 12 can report the setup as complete while no account exists,
+    # which is not recoverable through the API. The config file is the source
+    # of truth, so clear the flag and let the wizard run again.
+    directory = os.environ.get("JELLYFIN_CONFIG_DIR", "")
+    if not directory:
+        return False
+    target = os.path.join(directory, "system.xml")
+    try:
+        with open(target, "r", encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError as error:
+        log("warning: cannot read {}: {}".format(target, error))
+        return False
+    updated = text.replace(
+        "<IsStartupWizardCompleted>true</IsStartupWizardCompleted>",
+        "<IsStartupWizardCompleted>false</IsStartupWizardCompleted>",
+    )
+    if updated == text:
+        return False
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write(updated)
+    return True
+
+
 def jellyfin_setup(password, opener):
     base = "http://{}:{}".format(BASE_LOCAL, JELLYFIN_PORT)
     if not wait(base + "/System/Info/Public", "Jellyfin"):
         return None
     status, info = http(base + "/System/Info/Public")
     completed = isinstance(info, dict) and info.get("StartupWizardCompleted")
+    if completed:
+        status, users = http(base + "/Users/Public")
+        if isinstance(users, list) and not users and reopen_wizard():
+            log("warning: Jellyfin setup was complete with no users; reopening the wizard")
+            os.system("systemctl restart jellyfin.service")
+            if not wait(base + "/System/Info/Public", "Jellyfin"):
+                return None
+            completed = False
     if not completed:
         # Jellyfin's wizard must be walked in order. Skipping the
         # configuration step marks the wizard complete without creating the
@@ -280,11 +313,27 @@ def jellyfin_setup(password, opener):
                 "PreferredMetadataLanguage": "en",
             },
         )
+        # Jellyfin 12 seeds the database but does not materialise the first
+        # account until this read. Without it the POST below has no user to
+        # update. The endpoint can answer 503 while startup is still running,
+        # so wait for a real answer rather than any non-5xx status.
+        for _ in range(30):
+            first_status, _ = http(base + "/Startup/User")
+            if first_status == 200:
+                break
+            time.sleep(2)
         status, body = http(
             base + "/Startup/User",
             method="POST",
             data={"Name": "admin", "Password": password},
         )
+        if status in (503, None):
+            time.sleep(5)
+            status, body = http(
+                base + "/Startup/User",
+                method="POST",
+                data={"Name": "admin", "Password": password},
+            )
         if status not in (200, 204):
             log("warning: Jellyfin startup user failed: {} {}".format(status, body))
             # Do not complete the wizard: leaving it open lets the next run
