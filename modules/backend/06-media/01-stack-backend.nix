@@ -91,11 +91,8 @@
           openFirewall = false;
           settings.server.port = cfg.prowlarr.port;
           settings.auth = {
-            method = "none";
-            # This Sonarr version has no fully-disabled mode. With the proxy
-            # in front, only loopback (Caddy) may skip auth; in direct mode
-            # LAN clients may.
-            required = if cfg.expose == "proxy" then "DisabledForLocalhost" else "DisabledForLocalAddresses";
+            method = "External";
+            required = "DisabledForLocalAddresses";
           };
         };
 
