@@ -287,9 +287,13 @@ def reopen_wizard():
 
 
 def emby_headers(token=None):
+    fields = 'Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"'
+    if token:
+        fields = 'Token="{}", {}'.format(token, fields)
+    value = "MediaBrowser " + fields
     headers = {
-        "X-Emby-Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
-        "Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
+        "X-Emby-Authorization": value,
+        "Authorization": value,
     }
     if token:
         headers["X-Emby-Token"] = token
@@ -304,7 +308,7 @@ def authenticate_jellyfin(base, username, password):
         data={"Username": username, "Pw": password},
     )
     if status == 200 and isinstance(session, dict) and session.get("AccessToken"):
-        return session["AccessToken"]
+        return session
     return None
 
 
@@ -395,19 +399,21 @@ def jellyfin_setup(password, opener):
         # endpoint renames the account and delegates the password change to the
         # first user's configured provider, which fails when that provider is
         # the LDAP plugin.
+        user_id = None
         for candidate in (username, "jellyfin"):
             if not candidate:
                 continue
-            token = authenticate_jellyfin(base, candidate, "")
-            if token:
-                username = candidate
+            session = authenticate_jellyfin(base, candidate, "")
+            if session:
+                token = session["AccessToken"]
+                account = session.get("User") or {}
+                user_id = account.get("Id")
+                username = account.get("Name") or candidate
                 break
-        if token:
+        if token and not user_id:
             status, me = http(base + "/Users/Me", headers=emby_headers(token))
             user_id = me.get("Id") if isinstance(me, dict) else None
-            if not user_id:
-                log("warning: Jellyfin did not return the machine account id")
-                return None
+        if token and user_id:
             status, body = http(
                 base + "/Users/{}/Password".format(user_id),
                 method="POST",
@@ -439,8 +445,9 @@ def jellyfin_setup(password, opener):
 
     token = None
     for attempt in range(10):
-        token = authenticate_jellyfin(base, username or "admin", password)
-        if token:
+        session = authenticate_jellyfin(base, username or "admin", password)
+        if session:
+            token = session["AccessToken"]
             break
         time.sleep(3)
     if not token:
@@ -452,7 +459,7 @@ def jellyfin_setup(password, opener):
         )
         log("warning: Jellyfin authentication failed: {} {}".format(status, session))
         return None
-    headers = {"X-Emby-Token": token}
+    headers = emby_headers(token)
     libraries = [
         ("Movies", "movies", os.path.join(MEDIA_ROOT, "movies")),
         ("TV Shows", "tvshows", os.path.join(MEDIA_ROOT, "tv")),
@@ -487,10 +494,10 @@ def jellyfin_setup(password, opener):
 def seerr_setup(password, jellyfin):
     if jellyfin is None:
         log("warning: Seerr setup skipped because Jellyfin setup failed")
-        return
+        return False
     base = "http://{}:{}".format(BASE_LOCAL, SEERR_PORT)
     if not wait(base + "/api/v1/status", "Seerr"):
-        return
+        return False
     cookie_jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
     status, body = http(
@@ -501,7 +508,7 @@ def seerr_setup(password, jellyfin):
     )
     if status not in (200, 201, 204):
         log("warning: Seerr Jellyfin login failed; complete Seerr setup manually: {} {}".format(status, body))
-        return
+        return False
     log("Seerr Jellyfin login succeeded")
     status, body = http(
         base + "/api/v1/settings/jellyfin",
@@ -567,6 +574,7 @@ def seerr_setup(password, jellyfin):
             log("Seerr Sonarr settings saved")
         else:
             log("warning: Seerr Sonarr settings failed: {} {}".format(status, body))
+    return True
 
 
 def main():
@@ -624,14 +632,15 @@ def main():
     jellyfin = None
     if JELLYFIN_ENABLED and not bootstrapped:
         jellyfin = jellyfin_setup(password, None)
-        if jellyfin is not None:
-            if marker:
-                with open(marker, "w", encoding="utf-8") as handle:
-                    handle.write("done\n")
-        else:
+        if jellyfin is None:
             log("warning: Jellyfin bootstrap incomplete, Seerr setup skipped")
     if SEERR_ENABLED and jellyfin is not None:
-        seerr_setup(password, jellyfin)
+        if not seerr_setup(password, jellyfin):
+            log("warning: Seerr setup incomplete; bootstrap will retry")
+            jellyfin = None
+    if JELLYFIN_ENABLED and not bootstrapped and jellyfin is not None and marker:
+        with open(marker, "w", encoding="utf-8") as handle:
+            handle.write("done\n")
     log("media provisioning finished")
 
 
