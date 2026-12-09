@@ -246,7 +246,6 @@
               username = "uid"
               name = "cn"
               email = "mail"
-              member_of = "cn"
 
               [[servers.group_mappings]]
               group_dn = "cn=admins,ou=groups,${cfg.baseDn}"

@@ -43,7 +43,7 @@
           # Without this Sonarr demands a local management account on first use.
           settings.auth = {
             method = "none";
-            required = "DisabledForLocalAddresses";
+            required = "Disabled";
           };
         };
 

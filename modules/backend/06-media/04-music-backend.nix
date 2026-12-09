@@ -41,7 +41,7 @@
           settings.server.port = cfg.port;
           settings.auth = {
             method = "none";
-            required = "DisabledForLocalAddresses";
+            required = "Disabled";
           };
         };
 

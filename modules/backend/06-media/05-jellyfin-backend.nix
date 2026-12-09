@@ -6,6 +6,8 @@
     let
       cfg = config.ojuny.media.jellyfin;
       media = config.ojuny.media;
+      movies = config.ojuny.media.movies;
+      shows = config.ojuny.media.shows;
       seerrBind = if media.expose == "proxy" then "127.0.0.1" else "0.0.0.0";
 
       # Present once Jellyfin's machine account exists and the local bootstrap
@@ -219,12 +221,14 @@
           image = cfg.seerr.image;
           ports = [ "${seerrBind}:${toString cfg.seerr.port}:5055" ];
           volumes = [ "${media.configRoot}/seerr:/app/config" ];
-          # Seerr reaches the stack through the proxy's internal vhost. The
+          # Seerr reaches the stack through the proxy's internal vhosts. The
           # container inherits the host resolver (127.0.0.1), which is
-          # unreachable inside the namespace, so pin the vhost name to the
+          # unreachable inside the namespace, so pin each vhost name to the
           # host gateway explicitly instead of relying on DNS.
           extraOptions = [
             "--add-host=${cfg.hostName}.${config.networking.hostName}.${config.ojuny.domain}:host-gateway"
+            "--add-host=${movies.hostName}.${config.networking.hostName}.${config.ojuny.domain}:host-gateway"
+            "--add-host=${shows.hostName}.${config.networking.hostName}.${config.ojuny.domain}:host-gateway"
           ];
           environment = {
             TZ = config.time.timeZone;
