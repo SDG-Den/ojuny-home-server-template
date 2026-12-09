@@ -66,8 +66,12 @@ def http(url, method="GET", data=None, headers=None, opener=None, timeout=10):
         body = json.dumps(data).encode("utf-8")
         request_headers.setdefault("Content-Type", "application/json")
     request = urllib.request.Request(url, data=body, headers=request_headers, method=method)
+    if opener is None:
+        open_url = urllib.request.urlopen
+    else:
+        open_url = opener.open
     try:
-        with (opener or urllib.request).urlopen(request, timeout=timeout) as response:
+        with open_url(request, timeout=timeout) as response:
             raw = response.read()
             if not raw:
                 return response.status, None
