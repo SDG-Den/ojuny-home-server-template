@@ -98,6 +98,7 @@
             "lidarr.service"
             "jellyfin.service"
             "docker-seerr.service"
+            "caddy.service"
           ];
           path = [
             pkgs.coreutils
@@ -137,7 +138,17 @@
             SEERR_ENABLE = if cfg.jellyfin.seerr.enable then "1" else "0";
             SEERR_PORT = toString cfg.jellyfin.seerr.port;
             SEERR_CONFIG_DIR = "${cfg.configRoot}/seerr";
-            SEERR_JELLYFIN_HOST = "host.docker.internal";
+            # Seerr runs in a container and inherits the host resolver, which
+            # is unreachable inside the namespace. Reach Jellyfin through the
+            # proxy's internal vhost (pinned to the gateway in the container)
+            # when media services are proxied, otherwise talk to the bridge
+            # gateway on Jellyfin's own port.
+            SEERR_JELLYFIN_HOST =
+              if cfg.expose == "proxy" then
+                "${cfg.jellyfin.hostName}.${config.networking.hostName}.${config.ojuny.domain}"
+              else
+                "172.17.0.1";
+            SEERR_JELLYFIN_PORT = if cfg.expose == "proxy" then "80" else "8096";
           };
           script = "${pkgs.python3}/bin/python3 ${./media-provision.py}";
         };

@@ -219,9 +219,13 @@
           image = cfg.seerr.image;
           ports = [ "${seerrBind}:${toString cfg.seerr.port}:5055" ];
           volumes = [ "${media.configRoot}/seerr:/app/config" ];
-          # Seerr talks to Jellyfin on the host, so expose the host gateway
-          # under a stable name instead of the container's own loopback.
-          extraOptions = [ "--add-host=host.docker.internal:host-gateway" ];
+          # Seerr reaches the stack through the proxy's internal vhost. The
+          # container inherits the host resolver (127.0.0.1), which is
+          # unreachable inside the namespace, so pin the vhost name to the
+          # host gateway explicitly instead of relying on DNS.
+          extraOptions = [
+            "--add-host=${cfg.hostName}.${config.networking.hostName}.${config.ojuny.domain}:host-gateway"
+          ];
           environment = {
             TZ = config.time.timeZone;
           };

@@ -29,9 +29,12 @@ RADARR_DATA = os.environ.get("RADARR_DATA", "/var/lib/ojuny/media-config/radarr"
 SONARR_DATA = os.environ.get("SONARR_DATA", "/var/lib/ojuny/media-config/sonarr")
 LIDARR_DATA = os.environ.get("LIDARR_DATA", "/var/lib/ojuny/media-config/lidarr")
 SEERR_CONFIG_DIR = os.environ.get("SEERR_CONFIG_DIR", "/var/lib/ojuny/media-config/seerr")
-# Seerr runs in its own container; use the Docker bridge IP because host.docker.internal
-# does not resolve from inside the container in this deployment.
+# Seerr runs in its own container and reaches Jellyfin either through the
+# proxy's internal vhost (plain HTTP on port 80) or, when media services are
+# exposed directly, through the docker bridge gateway. The port therefore
+# differs from Jellyfin's own listening port.
 SEERR_JELLYFIN_HOST = os.environ.get("SEERR_JELLYFIN_HOST", "172.17.0.1")
+SEERR_JELLYFIN_PORT = int(os.environ.get("SEERR_JELLYFIN_PORT", str(JELLYFIN_PORT)))
 
 BASE_LOCAL = "127.0.0.1"
 
@@ -544,7 +547,7 @@ def seerr_setup(password, jellyfin):
             "username": jellyfin["adminUser"],
             "password": password,
             "hostname": SEERR_JELLYFIN_HOST,
-            "port": JELLYFIN_PORT,
+            "port": SEERR_JELLYFIN_PORT,
             "urlBase": "",
             "useSsl": False,
             # MediaServerType.JELLYFIN is 2 (PLEX=1, JELLYFIN=2, EMBY=3).
