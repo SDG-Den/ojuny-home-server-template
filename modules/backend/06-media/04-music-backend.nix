@@ -41,7 +41,7 @@
           settings.server.port = cfg.port;
           settings.auth = {
             method = "none";
-            required = "Disabled";
+            required = if media.expose == "proxy" then "DisabledForLocalhost" else "DisabledForLocalAddresses";
           };
         };
 

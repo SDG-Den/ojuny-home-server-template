@@ -697,6 +697,9 @@ def seerr_configure():
             wanted = current | SEERR_APPROVE_PERMISSIONS
             if wanted == current:
                 continue
+            if current & 2:
+                # ADMIN already implies every permission.
+                continue
             status, body = http(
                 base + "/api/v1/user/{}".format(user.get("id")),
                 method="PUT",
@@ -724,13 +727,14 @@ def seerr_configure():
         for entry in entries:
             if entry.get("hostname") == host and entry.get("port") == port:
                 continue
-            entry["hostname"] = host
-            entry["port"] = port
+            payload = {key: value for key, value in entry.items() if key != "id"}
+            payload["hostname"] = host
+            payload["port"] = port
             status, body = http(
                 base + "/api/v1/settings/{}/{}".format(name, entry.get("id")),
                 method="PUT",
                 headers=headers,
-                data=entry,
+                data=payload,
             )
             if status == 200:
                 log("Seerr {} connection repaired: {}:{}".format(name, host, port))

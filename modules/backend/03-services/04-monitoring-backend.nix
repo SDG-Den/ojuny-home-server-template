@@ -413,6 +413,9 @@
             "ojuny-ldap-secrets.service"
             "openldap.service"
           ];
+          # Grafana reads the LDAP config only at startup, so restart it when
+          # the generated file changes on a rebuild.
+          restartTriggers = [ "${config.ojuny.ldap.stateDir}/grafana-ldap.toml" ];
         };
 
         systemd.services.ojuny-grafana-secrets = lib.mkIf grafana {
