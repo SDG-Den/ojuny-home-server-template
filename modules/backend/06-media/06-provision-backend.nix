@@ -149,6 +149,18 @@
               else
                 "172.17.0.1";
             SEERR_JELLYFIN_PORT = if cfg.expose == "proxy" then "80" else "8096";
+            SEERR_RADARR_HOST =
+              if cfg.expose == "proxy" then
+                "${cfg.movies.hostName}.${config.networking.hostName}.${config.ojuny.domain}"
+              else
+                "172.17.0.1";
+            SEERR_RADARR_PORT = if cfg.expose == "proxy" then "80" else toString cfg.movies.port;
+            SEERR_SONARR_HOST =
+              if cfg.expose == "proxy" then
+                "${cfg.shows.hostName}.${config.networking.hostName}.${config.ojuny.domain}"
+              else
+                "172.17.0.1";
+            SEERR_SONARR_PORT = if cfg.expose == "proxy" then "80" else toString cfg.shows.port;
           };
           script = "${pkgs.python3}/bin/python3 ${./media-provision.py}";
         };

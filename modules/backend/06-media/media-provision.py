@@ -38,6 +38,17 @@ SEERR_JELLYFIN_PORT = int(os.environ.get("SEERR_JELLYFIN_PORT", str(JELLYFIN_POR
 
 BASE_LOCAL = "127.0.0.1"
 
+# Seerr runs in its own container, so any host it is told about must be
+# reachable from inside that namespace, not from this provisioning process.
+SEERR_RADARR_HOST = os.environ.get("SEERR_RADARR_HOST", BASE_LOCAL)
+SEERR_RADARR_PORT = int(os.environ.get("SEERR_RADARR_PORT", str(RADARR_PORT)))
+SEERR_SONARR_HOST = os.environ.get("SEERR_SONARR_HOST", BASE_LOCAL)
+SEERR_SONARR_PORT = int(os.environ.get("SEERR_SONARR_PORT", str(SONARR_PORT)))
+
+# MANAGE_REQUESTS lets a user approve pending requests; the AUTO_APPROVE flags
+# let a user's own requests skip approval entirely.
+SEERR_APPROVE_PERMISSIONS = 16 | 128 | 256 | 512
+
 
 def enabled(name):
     return os.environ.get(name, "0") == "1"
@@ -581,8 +592,8 @@ def seerr_setup(password, jellyfin):
             method="POST",
             data={
                 "name": "Radarr",
-                "hostname": BASE_LOCAL,
-                "port": RADARR_PORT,
+                "hostname": SEERR_RADARR_HOST,
+                "port": SEERR_RADARR_PORT,
                 "apiKey": radarr_key,
                 "useSsl": False,
                 "baseUrl": "",
@@ -610,8 +621,8 @@ def seerr_setup(password, jellyfin):
             method="POST",
             data={
                 "name": "Sonarr",
-                "hostname": BASE_LOCAL,
-                "port": SONARR_PORT,
+                "hostname": SEERR_SONARR_HOST,
+                "port": SEERR_SONARR_PORT,
                 "apiKey": sonarr_key,
                 "useSsl": False,
                 "baseUrl": "",
@@ -638,6 +649,97 @@ def seerr_setup(password, jellyfin):
         else:
             log("warning: Seerr Sonarr settings failed: {} {}".format(status, body))
     return True
+
+
+def seerr_api_key():
+    path = os.path.join(SEERR_CONFIG_DIR, "settings.json")
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return (json.load(handle).get("main") or {}).get("apiKey") or ""
+    except (OSError, json.JSONDecodeError):
+        return ""
+
+
+def seerr_configure():
+    # Idempotent post-setup repairs. Runs on every provisioning pass so an
+    # existing Seerr database is fixed without resetting it.
+    key = seerr_api_key()
+    if not key:
+        log("warning: Seerr API key unavailable; skipping permission and server repair")
+        return
+    base = "http://{}:{}".format(BASE_LOCAL, SEERR_PORT)
+    if not wait(base + "/api/v1/status", "Seerr"):
+        return
+    headers = {"X-Api-Key": key}
+
+    status, main = http(base + "/api/v1/settings/main", headers=headers)
+    if status == 200 and isinstance(main, dict):
+        current = int(main.get("defaultPermissions") or 0)
+        wanted = current | SEERR_APPROVE_PERMISSIONS
+        if wanted != current:
+            status, body = http(
+                base + "/api/v1/settings/main",
+                method="POST",
+                headers=headers,
+                data={"defaultPermissions": wanted},
+            )
+            if status == 200:
+                log("Seerr default permissions updated: {}".format(wanted))
+            else:
+                log("warning: Seerr default permissions failed: {} {}".format(status, body))
+    else:
+        log("warning: Seerr main settings unavailable: {}".format(status))
+
+    status, users = http(base + "/api/v1/user", headers=headers)
+    if status == 200 and isinstance(users, dict):
+        for user in users.get("results") or []:
+            current = int(user.get("permissions") or 0)
+            wanted = current | SEERR_APPROVE_PERMISSIONS
+            if wanted == current:
+                continue
+            status, body = http(
+                base + "/api/v1/user/{}".format(user.get("id")),
+                method="PUT",
+                headers=headers,
+                data={"permissions": wanted},
+            )
+            if status == 200:
+                log("Seerr permissions updated for user {}".format(user.get("id")))
+            else:
+                log(
+                    "warning: Seerr permissions for user {} failed: {} {}".format(
+                        user.get("id"), status, body
+                    )
+                )
+    else:
+        log("warning: Seerr user list unavailable: {}".format(status))
+
+    for name, host, port in (
+        ("radarr", SEERR_RADARR_HOST, SEERR_RADARR_PORT),
+        ("sonarr", SEERR_SONARR_HOST, SEERR_SONARR_PORT),
+    ):
+        status, entries = http(base + "/api/v1/settings/" + name, headers=headers)
+        if status != 200 or not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if entry.get("hostname") == host and entry.get("port") == port:
+                continue
+            entry["hostname"] = host
+            entry["port"] = port
+            status, body = http(
+                base + "/api/v1/settings/{}/{}".format(name, entry.get("id")),
+                method="PUT",
+                headers=headers,
+                data=entry,
+            )
+            if status == 200:
+                log("Seerr {} connection repaired: {}:{}".format(name, host, port))
+            else:
+                log(
+                    "warning: Seerr {} connection repair failed: {} {}".format(
+                        name, status, body
+                    )
+                )
 
 
 def main():
@@ -706,6 +808,8 @@ def main():
     if JELLYFIN_ENABLED and not bootstrapped and jellyfin is not None and marker:
         with open(marker, "w", encoding="utf-8") as handle:
             handle.write("done\n")
+    if SEERR_ENABLED:
+        seerr_configure()
     log("media provisioning finished")
 
 
