@@ -40,8 +40,8 @@
           openFirewall = false;
           settings.server.port = cfg.port;
           settings.auth = {
-            method = "none";
-            required = if media.expose == "proxy" then "DisabledForLocalhost" else "DisabledForLocalAddresses";
+            method = "External";
+            required = "DisabledForLocalAddresses";
           };
         };
 

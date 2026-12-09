@@ -42,8 +42,8 @@
           # Local-only services: the reverse proxy is the access boundary.
           # Without this Sonarr demands a local management account on first use.
           settings.auth = {
-            method = "none";
-            required = if media.expose == "proxy" then "DisabledForLocalhost" else "DisabledForLocalAddresses";
+            method = "External";
+            required = "DisabledForLocalAddresses";
           };
         };
 
