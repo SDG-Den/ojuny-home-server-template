@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import base64
-import http.cookiejar
+from http.cookiejar import CookieJar
 import json
 import os
 import re
@@ -498,7 +498,7 @@ def seerr_setup(password, jellyfin):
     base = "http://{}:{}".format(BASE_LOCAL, SEERR_PORT)
     if not wait(base + "/api/v1/status", "Seerr"):
         return False
-    cookie_jar = http.cookiejar.CookieJar()
+    cookie_jar = CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
     status, body = http(
         base + "/api/v1/auth/jellyfin",
