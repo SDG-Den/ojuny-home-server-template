@@ -286,6 +286,28 @@ def reopen_wizard():
     return True
 
 
+def emby_headers(token=None):
+    headers = {
+        "X-Emby-Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
+        "Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
+    }
+    if token:
+        headers["X-Emby-Token"] = token
+    return headers
+
+
+def authenticate_jellyfin(base, username, password):
+    status, session = http(
+        base + "/Users/AuthenticateByName",
+        method="POST",
+        headers=emby_headers(),
+        data={"Username": username, "Pw": password},
+    )
+    if status == 200 and isinstance(session, dict) and session.get("AccessToken"):
+        return session["AccessToken"]
+    return None
+
+
 def jellyfin_setup(password, opener):
     base = "http://{}:{}".format(BASE_LOCAL, JELLYFIN_PORT)
     if not wait(base + "/System/Info/Public", "Jellyfin"):
@@ -296,14 +318,16 @@ def jellyfin_setup(password, opener):
         status, users = http(base + "/Users/Public")
         if isinstance(users, list) and not users and reopen_wizard():
             log("warning: Jellyfin setup was complete with no users; reopening the wizard")
-            os.system("systemctl restart jellyfin.service")
+            systemctl = os.environ.get("SYSTEMCTL", "systemctl")
+            os.system("{} restart jellyfin.service".format(systemctl))
             if not wait(base + "/System/Info/Public", "Jellyfin"):
                 return None
             completed = False
+
+    username = None
+    token = None
     if not completed:
-        # Jellyfin's wizard must be walked in order. Skipping the
-        # configuration step marks the wizard complete without creating the
-        # first user, which makes every later login fail with HTTP 400.
+        # Configuration is required before the wizard endpoints accept writes.
         http(
             base + "/Startup/Configuration",
             method="POST",
@@ -313,62 +337,77 @@ def jellyfin_setup(password, opener):
                 "PreferredMetadataLanguage": "en",
             },
         )
-        # Jellyfin 12 seeds the database but does not materialise the first
-        # account until this read. Without it the POST below has no user to
-        # update. The endpoint can answer 503 while startup is still running,
-        # so wait for a real answer rather than any non-5xx status.
+        # Jellyfin seeds the first account during the first read of
+        # Startup/User. It is named after the service account (Environment.UserName,
+        # i.e. "jellyfin") and has no password yet.
         for _ in range(30):
-            first_status, _ = http(base + "/Startup/User")
-            if first_status == 200:
+            status, first = http(base + "/Startup/User")
+            if status == 200 and isinstance(first, dict) and first.get("Name"):
+                username = first["Name"]
                 break
             time.sleep(2)
-        status, body = http(
-            base + "/Startup/User",
-            method="POST",
-            data={"Name": "admin", "Password": password},
-        )
-        if status in (503, None):
-            time.sleep(5)
+        # A seeded account with an empty password authenticates with an empty
+        # password. Use that session to set the known machine password through
+        # the users API, which targets the account's own provider. The wizard
+        # endpoint renames the account and delegates the password change to the
+        # first user's configured provider, which fails when that provider is
+        # the LDAP plugin.
+        for candidate in (username, "jellyfin"):
+            if not candidate:
+                continue
+            token = authenticate_jellyfin(base, candidate, "")
+            if token:
+                username = candidate
+                break
+        if token:
+            status, me = http(base + "/Users/Me", headers=emby_headers(token))
+            user_id = me.get("Id") if isinstance(me, dict) else None
+            if not user_id:
+                log("warning: Jellyfin did not return the machine account id")
+                return None
+            status, body = http(
+                base + "/Users/{}/Password".format(user_id),
+                method="POST",
+                headers=emby_headers(token),
+                data={"CurrentPw": "", "NewPw": password, "ResetPassword": False},
+            )
+            if status not in (200, 204):
+                log("warning: Jellyfin machine password failed: {} {}".format(status, body))
+                return None
+            log("Jellyfin machine account ready: {}".format(username))
+        else:
+            # Fallback for a first account that already carries a password:
+            # only the wizard endpoint can update it in that state.
             status, body = http(
                 base + "/Startup/User",
                 method="POST",
                 data={"Name": "admin", "Password": password},
             )
-        if status not in (200, 204):
-            log("warning: Jellyfin startup user failed: {} {}".format(status, body))
-            # Do not complete the wizard: leaving it open lets the next run
-            # retry. Completing it here would mark setup as done while the
-            # first user still has no password, which makes every later login
-            # fail with 401 and is not recoverable through the API.
-            return None
+            if status not in (200, 204):
+                log("warning: Jellyfin startup user failed: {} {}".format(status, body))
+                return None
+            username = "admin"
         http(
             base + "/Startup/RemoteAccess",
             method="POST",
             data={"EnableRemoteAccess": True, "EnableAutomaticPortMapping": False},
         )
         http(base + "/Startup/Complete", method="POST")
-    auth_headers = {
-        "X-Emby-Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
-        "Authorization": 'MediaBrowser Client="ojuny", Device="server", DeviceId="ojuny", Version="1.0"',
-    }
-    session = None
+
+    token = None
     for attempt in range(10):
+        token = authenticate_jellyfin(base, username or "admin", password)
+        if token:
+            break
+        time.sleep(3)
+    if not token:
         status, session = http(
             base + "/Users/AuthenticateByName",
             method="POST",
-            headers=auth_headers,
-            data={"Username": "admin", "Pw": password},
+            headers=emby_headers(),
+            data={"Username": username or "admin", "Pw": password},
         )
-        if status == 200 and isinstance(session, dict):
-            break
-        session = None
-        time.sleep(3)
-    if session is None:
         log("warning: Jellyfin authentication failed: {} {}".format(status, session))
-        return None
-    token = session.get("AccessToken", "")
-    if not token:
-        log("warning: Jellyfin returned no access token")
         return None
     headers = {"X-Emby-Token": token}
     libraries = [
@@ -399,7 +438,7 @@ def jellyfin_setup(password, opener):
             if item.get("AppName") == "OjunySeerr" and item.get("AccessToken"):
                 key = item["AccessToken"]
                 break
-    return {"base": base, "token": token, "apiKey": key}
+    return {"base": base, "token": token, "apiKey": key, "adminUser": username or "admin"}
 
 
 def seerr_setup(password, jellyfin):
@@ -414,7 +453,7 @@ def seerr_setup(password, jellyfin):
     status, body = http(
         base + "/api/v1/auth/jellyfin",
         method="POST",
-        data={"username": "admin", "password": password},
+        data={"username": jellyfin["adminUser"], "password": password},
         opener=opener,
     )
     if status not in (200, 201, 204):
@@ -427,7 +466,7 @@ def seerr_setup(password, jellyfin):
         data={
             "hostname": jellyfin["base"],
             "apiKey": jellyfin["apiKey"],
-            "adminUser": "admin",
+            "adminUser": jellyfin["adminUser"],
         },
         opener=opener,
     )
