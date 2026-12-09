@@ -308,8 +308,51 @@ def authenticate_jellyfin(base, username, password):
     return None
 
 
+def reset_incomplete_jellyfin():
+    # The bootstrap marker is absent, so provisioning has never completed:
+    # no human has logged in (the LDAP plugin is gated on the same marker) and
+    # no library has been provisioned. A database left by an interrupted
+    # attempt can contain a first user bound to the LDAP provider, and no API
+    # call can repair that binding. Reset the database and the wizard flag so
+    # the next start seeds a clean default-provider account.
+    config_dir = os.environ.get("JELLYFIN_CONFIG_DIR", "")
+    data_dir = os.environ.get("JELLYFIN_DATA_DIR", "")
+    if not data_dir:
+        return False
+    removed = False
+    for name in ("jellyfin.db", "jellyfin.db-shm", "jellyfin.db-wal"):
+        try:
+            os.remove(os.path.join(data_dir, name))
+            removed = True
+        except FileNotFoundError:
+            pass
+        except OSError as error:
+            log("warning: cannot reset {}: {}".format(name, error))
+    if config_dir:
+        target = os.path.join(config_dir, "system.xml")
+        try:
+            with open(target, "r", encoding="utf-8") as handle:
+                text = handle.read()
+        except OSError:
+            text = ""
+        if text:
+            updated = text.replace(
+                "<IsStartupWizardCompleted>true</IsStartupWizardCompleted>",
+                "<IsStartupWizardCompleted>false</IsStartupWizardCompleted>",
+            )
+            if updated != text:
+                with open(target, "w", encoding="utf-8") as handle:
+                    handle.write(updated)
+                removed = True
+    return removed
+
+
 def jellyfin_setup(password, opener):
     base = "http://{}:{}".format(BASE_LOCAL, JELLYFIN_PORT)
+    if reset_incomplete_jellyfin():
+        log("Jellyfin bootstrap state reset for a clean machine account")
+        systemctl = os.environ.get("SYSTEMCTL", "systemctl")
+        os.system("{} restart jellyfin.service".format(systemctl))
     if not wait(base + "/System/Info/Public", "Jellyfin"):
         return None
     status, info = http(base + "/System/Info/Public")

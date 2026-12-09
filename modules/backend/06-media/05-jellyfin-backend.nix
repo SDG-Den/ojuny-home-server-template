@@ -107,17 +107,18 @@
           };
         };
 
-        # Phase 1: Jellyfin must start without the LDAP plugin on a fresh
-        # install, because Jellyfin 12 seeds the first user and setting its
-        # password is delegated to the active auth provider. With the LDAP
-        # plugin loaded, ChangePassword throws NotImplementedException and the
-        # machine account never receives a password.
+        # Phase 1: keep the LDAP plugin out until the machine account exists.
+        # Jellyfin binds a user to whichever provider authenticated it; if LDAP
+        # is loaded before the machine account is created, the first account
+        # can end up bound to the plugin and become unauthenticatable when the
+        # plugin is absent. The marker gates both bootstrap and plugin install.
         systemd.services.ojuny-jellyfin-ldap-uninstall = lib.mkIf cfg.enable {
           description = "Keep Jellyfin plugin-free until the machine account exists";
           wantedBy = [ "multi-user.target" ];
           before = [ "jellyfin.service" ];
           after = [ "systemd-tmpfiles-setup.service" ];
           unitConfig.ConditionPathExists = "!${bootstrapMarker}";
+          path = [ pkgs.coreutils ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = false;
@@ -129,8 +130,8 @@
         };
 
         # Phase 2: install the plugin and its configuration, then restart
-        # Jellyfin so LDAP takes over. Runs only after provisioning has
-        # finished with the local account.
+        # Jellyfin so LDAP takes over. Only runs after provisioning has
+        # finished successfully, which is what the marker records.
         systemd.services.ojuny-jellyfin-ldap = lib.mkIf cfg.enable {
           description = "Install and configure the Jellyfin LDAP plugin";
           wantedBy = [ "multi-user.target" ];
@@ -139,7 +140,8 @@
             "ojuny-ldap-secrets.service"
             "systemd-tmpfiles-setup.service"
           ];
-          wants = [ "ojuny-media-provision.service" ];
+          requires = [ "ojuny-media-provision.service" ];
+          unitConfig.ConditionPathExists = bootstrapMarker;
           path = [
             pkgs.coreutils
             pkgs.gnused
