@@ -136,6 +136,7 @@
             SYSTEMCTL = "${pkgs.systemd}/bin/systemctl";
             SEERR_ENABLE = if cfg.jellyfin.seerr.enable then "1" else "0";
             SEERR_PORT = toString cfg.jellyfin.seerr.port;
+            SEERR_CONFIG_DIR = "${cfg.configRoot}/seerr";
           };
           script = "${pkgs.python3}/bin/python3 ${./media-provision.py}";
         };

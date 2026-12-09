@@ -219,6 +219,9 @@
           image = cfg.seerr.image;
           ports = [ "${seerrBind}:${toString cfg.seerr.port}:5055" ];
           volumes = [ "${media.configRoot}/seerr:/app/config" ];
+          # Seerr talks to Jellyfin on the host, so expose the host gateway
+          # under a stable name instead of the container's own loopback.
+          extraOptions = [ "--add-host=host.docker.internal:host-gateway" ];
           environment = {
             TZ = config.time.timeZone;
           };
