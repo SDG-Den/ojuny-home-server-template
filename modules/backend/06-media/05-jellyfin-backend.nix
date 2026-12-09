@@ -217,7 +217,7 @@
 
         virtualisation.oci-containers.containers.seerr = lib.mkIf cfg.seerr.enable {
           image = cfg.seerr.image;
-          ports = [ "${seerrBind}:${toString cfg.seerr.port}:5056" ];
+          ports = [ "${seerrBind}:${toString cfg.seerr.port}:5055" ];
           volumes = [ "${media.configRoot}/seerr:/app/config" ];
           # Seerr talks to Jellyfin on the host, so expose the host gateway
           # under a stable name instead of the container's own loopback.
