@@ -2,6 +2,9 @@
 result
 result-*
 
+# Ignore the generated mdBook output
+manual/book/
+
 # Ignore automatically generated direnv output
 .direnv
 

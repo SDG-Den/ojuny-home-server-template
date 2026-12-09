@@ -132,6 +132,7 @@
             JELLYFIN_PORT = "8096";
             JELLYFIN_BOOTSTRAP_MARKER = "/var/lib/ojuny/jellyfin-bootstrap-complete";
             JELLYFIN_CONFIG_DIR = "${cfg.configRoot}/jellyfin/config";
+            JELLYFIN_DATA_DIR = "${cfg.configRoot}/jellyfin/data/data";
             SYSTEMCTL = "${pkgs.systemd}/bin/systemctl";
             SEERR_ENABLE = if cfg.jellyfin.seerr.enable then "1" else "0";
             SEERR_PORT = toString cfg.jellyfin.seerr.port;
