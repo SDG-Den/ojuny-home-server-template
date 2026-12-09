@@ -29,10 +29,9 @@ RADARR_DATA = os.environ.get("RADARR_DATA", "/var/lib/ojuny/media-config/radarr"
 SONARR_DATA = os.environ.get("SONARR_DATA", "/var/lib/ojuny/media-config/sonarr")
 LIDARR_DATA = os.environ.get("LIDARR_DATA", "/var/lib/ojuny/media-config/lidarr")
 SEERR_CONFIG_DIR = os.environ.get("SEERR_CONFIG_DIR", "/var/lib/ojuny/media-config/seerr")
-# Seerr runs in its own container, so 127.0.0.1 is Seerr itself. The container
-# is started with --add-host=host.docker.internal:host-gateway and reaches
-# Jellyfin on the host through that name.
-SEERR_JELLYFIN_HOST = os.environ.get("SEERR_JELLYFIN_HOST", "host.docker.internal")
+# Seerr runs in its own container; use the Docker bridge IP because host.docker.internal
+# does not resolve from inside the container in this deployment.
+SEERR_JELLYFIN_HOST = os.environ.get("SEERR_JELLYFIN_HOST", "172.17.0.1")
 
 BASE_LOCAL = "127.0.0.1"
 
