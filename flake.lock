@@ -698,11 +698,11 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "lastModified": 1787736819,
+        "narHash": "sha256-IkjmqLoWzeqBAi1VIkdhDLMGjQDJ4suEDp59Zwxpswg=",
+        "rev": "9fbb54b33e91ee4ca368e35a78e0613c720600b3",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1062397.9fbb54b33e91/nixexprs.tar.xz"
       },
       "original": {
         "id": "nixpkgs",
@@ -717,11 +717,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796390782,
-        "narHash": "sha256-ZyBUSAEeirBfI6IuJRahBEcJiMoWS9WEjzlkljNHoXo=",
+        "lastModified": 1796859304,
+        "narHash": "sha256-Z1/xhojCS80yuhX9F3nOJD+om5sNRhdGV/N8/CkGuV0=",
         "owner": "ojuny-project",
         "repo": "nom-cache-discovery",
-        "rev": "38033449d1373b35b466a9c3c1270bb00c3ca0ee",
+        "rev": "ebe98804ad9dace7434dde19007b49daa0b27aca",
         "type": "github"
       },
       "original": {
@@ -764,11 +764,11 @@
         "nom-cache-discovery": "nom-cache-discovery"
       },
       "locked": {
-        "lastModified": 1796856463,
-        "narHash": "sha256-/SNbgwM3gn//nh9WdhSRILqNhrvlVHpxUKyI7L4eK8Q=",
+        "lastModified": 1796859668,
+        "narHash": "sha256-zKiA5LNHAtmctsTiprRT5xhj0RCJ6YzSuZs+LpEBKiY=",
         "owner": "ojuny-project",
         "repo": "ojuny-cli",
-        "rev": "f603d8c7b26cd4b181e80b2d69edd6fb1ced5ca1",
+        "rev": "7f776f5dcd22fedd07226563fb991998307c1036",
         "type": "github"
       },
       "original": {
