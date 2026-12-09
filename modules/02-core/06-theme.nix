@@ -28,6 +28,28 @@
         stylix.enable = true;
         stylix.base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.ojuny.style.palette}.yaml";
         stylix.polarity = config.ojuny.style.polarity;
+
+        # A home server has no desktop UI. Stylix auto-enables a target for
+        # every module it detects, which drags full Qt/GTK/GNOME/Chromium
+        # closures (and qt6ct) onto the machine. Keep only console, fonts
+        # and boot visuals.
+        stylix.targets = lib.genAttrs
+          [
+            "chromium"
+            "gnome"
+            "gnome-text-editor"
+            "gtk"
+            "gtksourceview"
+            "lightdm"
+            "regreet"
+            "qt"
+            "spicetify"
+            "nixvim"
+            "nvf"
+          ]
+          (_: {
+            enable = false;
+          });
       };
     };
 }

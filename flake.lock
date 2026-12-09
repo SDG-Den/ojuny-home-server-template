@@ -696,14 +696,25 @@
         "type": "github"
       }
     },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.zst"
+      },
+      "original": {
+        "id": "nixpkgs",
+        "ref": "nixos-unstable",
+        "type": "indirect"
+      }
+    },
     "nom-cache-discovery": {
       "inputs": {
         "flake-utils": "flake-utils_6",
         "git-hooks": "git-hooks",
-        "nixpkgs": [
-          "ojuny-cli",
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_4"
       },
       "locked": {
         "lastModified": 1796390782,
@@ -753,11 +764,11 @@
         "nom-cache-discovery": "nom-cache-discovery"
       },
       "locked": {
-        "lastModified": 1796399385,
-        "narHash": "sha256-dTNT0J0HmCLRJN9BfPHILzQ0+lSE6MWS6P7Hq3Mx2/U=",
+        "lastModified": 1796851274,
+        "narHash": "sha256-9tGpY2qaVhsMw2Ui5guLmCnEuEdF76xfsFJWFDPbvAg=",
         "owner": "ojuny-project",
         "repo": "ojuny-cli",
-        "rev": "4197b9809df8bb22413f7e6b966fc10b8c2f097a",
+        "rev": "0daee589ab0f83972e64448c0ce110541443313c",
         "type": "github"
       },
       "original": {
