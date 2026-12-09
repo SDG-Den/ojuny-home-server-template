@@ -137,7 +137,6 @@
             SEERR_ENABLE = if cfg.jellyfin.seerr.enable then "1" else "0";
             SEERR_PORT = toString cfg.jellyfin.seerr.port;
             SEERR_CONFIG_DIR = "${cfg.configRoot}/seerr";
-            SEERR_JELLYFIN_HOST = "host.docker.internal";
           };
           script = "${pkgs.python3}/bin/python3 ${./media-provision.py}";
         };
