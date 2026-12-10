@@ -108,7 +108,10 @@
             touch "$admin_file"
             chmod 0600 "$admin_file"
             if ! grep -q '^WG_PORTAL_ADMIN_PASSWORD=' "$admin_file"; then
-              printf 'WG_PORTAL_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$admin_file"
+              printf 'WG_PORTAL_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" >> "$admin_file"
+            fi
+            if ! grep -q '^WG_PORTAL_API_TOKEN=' "$admin_file"; then
+              printf 'WG_PORTAL_API_TOKEN=%s\n' "$(openssl rand -hex 24)" >> "$admin_file"
             fi
             set -a
             . "$admin_file"
@@ -120,6 +123,7 @@
             core:
               admin_user: admin
               admin_password: "$WG_PORTAL_ADMIN_PASSWORD"
+              admin_api_token: "$WG_PORTAL_API_TOKEN"
               self_provisioning_allowed: true
               create_default_peer_on_login: true
             web:

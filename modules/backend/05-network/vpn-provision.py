@@ -22,20 +22,42 @@ def log(message):
     print(message, flush=True)
 
 
-def admin_password():
+def admin_credentials():
+    password = ""
+    token = ""
     try:
         with open(ADMIN_FILE, "r", encoding="utf-8") as handle:
             for line in handle:
                 if line.startswith("WG_PORTAL_ADMIN_PASSWORD="):
-                    return line.split("=", 1)[1].strip()
+                    password = line.split("=", 1)[1].strip()
+                elif line.startswith("WG_PORTAL_API_TOKEN="):
+                    token = line.split("=", 1)[1].strip()
     except OSError:
         pass
-    return ""
+    return password, token
 
 
-def http(path, method="GET", data=None, password=""):
-    token = base64.b64encode("admin:{}".format(password).encode("utf-8")).decode("ascii")
-    headers = {"Authorization": "Basic " + token, "Accept": "application/json"}
+def basic(username, secret):
+    value = base64.b64encode("{}:{}".format(username, secret).encode("utf-8")).decode("ascii")
+    return "Basic " + value
+
+
+def auth_candidates(password, token):
+    # The REST API may accept the admin password, the API token as a basic
+    # auth password, or the token as a bearer credential.
+    candidates = []
+    if password:
+        candidates.append(basic("admin", password))
+    if token:
+        candidates.append(basic("admin", token))
+        candidates.append("Bearer " + token)
+    return candidates
+
+
+def http(path, method="GET", data=None, auth=""):
+    headers = {"Accept": "application/json"}
+    if auth:
+        headers["Authorization"] = auth
     body = None
     if data is not None:
         body = json.dumps(data).encode("utf-8")
@@ -51,13 +73,14 @@ def http(path, method="GET", data=None, password=""):
         return None, str(error)
 
 
-def wait(password):
+def wait(candidates):
     for _ in range(90):
-        status, _body = http("/interface/all", password=password)
-        if status == 200:
-            return True
+        for auth in candidates:
+            status, _body = http("/interface/all", auth=auth)
+            if status == 200:
+                return auth
         time.sleep(2)
-    return False
+    return None
 
 
 def desired():
@@ -82,27 +105,29 @@ def desired():
 
 
 def main():
-    password = admin_password()
-    if not password:
-        log("warning: wg-portal admin password unavailable")
-        return
-    if not wait(password):
+    password, token = admin_credentials()
+    candidates = auth_candidates(password, token)
+    if not candidates:
+        log("warning: wg-portal admin credentials unavailable")
+        raise SystemExit(1)
+    auth = wait(candidates)
+    if auth is None:
         log("warning: wg-portal did not become reachable")
         # Fail so systemd retries: at boot the container may still be starting.
         raise SystemExit(1)
-    status, interfaces = http("/interface/all", password=password)
+    status, interfaces = http("/interface/all", auth=auth)
     if status != 200 or not isinstance(interfaces, list):
         log("warning: wg-portal interface list unavailable: {}".format(status))
         return
     current = next((item for item in interfaces if item.get("Identifier") == INTERFACE), None)
     wanted = desired()
     if current is None:
-        status, template = http("/interface/prepare", password=password)
+        status, template = http("/interface/prepare", auth=auth)
         if status != 200 or not isinstance(template, dict):
             log("warning: wg-portal interface template unavailable: {}".format(status))
             return
         template.update(wanted)
-        status, body = http("/interface/new", method="POST", data=template, password=password)
+        status, body = http("/interface/new", method="POST", data=template, auth=auth)
         if status in (200, 201):
             log("VPN interface created: {}".format(INTERFACE))
         else:
@@ -117,7 +142,7 @@ def main():
         "/interface/by-id/{}".format(INTERFACE),
         method="PUT",
         data=current,
-        password=password,
+        auth=auth,
     )
     if status == 200:
         log("VPN interface updated: {}".format(", ".join(sorted(changed))))
