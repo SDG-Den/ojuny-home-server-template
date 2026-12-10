@@ -10,12 +10,117 @@
       prometheus = active && cfg.prometheus.enable;
       grafana = active && cfg.grafana.enable;
 
-      serviceTargets = lib.optionals config.ojuny.proxy.enable (
-        lib.mapAttrsToList (
-          _: service:
-          "http://${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}${service.health.path}"
-        ) (lib.filterAttrs (_: service: service.enable && service.expose == "proxy") config.ojuny.services)
-      );
+      healthServices = lib.filterAttrs (
+        _: service: service.enable && service.expose == "proxy" && service.health.enable
+      ) config.ojuny.services;
+
+      healthUrl =
+        service:
+        "http://${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}${service.health.path}";
+
+      healthTargets = lib.mapAttrsToList (_: service: healthUrl service) healthServices;
+
+      serviceTargets = lib.optionals config.ojuny.proxy.enable healthTargets;
+
+      healthCount = builtins.length healthTargets;
+      healthRows = builtins.div (healthCount + 5) 6;
+      # Row header, the stat grid and the latency chart.
+      healthHeight = if healthCount == 0 then 0 else 1 + healthRows * 4 + 8;
+
+      healthPanel = index: service: {
+        type = "stat";
+        title = service.displayName;
+        gridPos = {
+          x = builtins.mod index 6 * 4;
+          y = 1 + builtins.div index 6 * 4;
+          w = 4;
+          h = 4;
+        };
+        targets = [
+          {
+            expr = "probe_success{job=\"blackbox\", instance=\"${healthUrl service}\"}";
+            legendFormat = "";
+            refId = "A";
+          }
+        ];
+        options = {
+          reduceOptions.calcs = [ "lastNotNull" ];
+          colorMode = "background";
+          graphMode = "none";
+          textMode = "value";
+        };
+        fieldConfig.defaults = {
+          unit = "none";
+          mappings = [
+            {
+              type = "value";
+              options = {
+                "0" = {
+                  text = "DOWN";
+                  index = 0;
+                  color = "red";
+                };
+                "1" = {
+                  text = "UP";
+                  index = 1;
+                  color = "green";
+                };
+              };
+            }
+          ];
+          thresholds = {
+            mode = "absolute";
+            steps = [
+              {
+                color = "red";
+                value = null;
+              }
+              {
+                color = "green";
+                value = 1;
+              }
+            ];
+          };
+        };
+      };
+
+      healthPanels =
+        if healthCount == 0 then
+          [ ]
+        else
+          [
+            {
+              type = "row";
+              title = "Service health";
+              gridPos = {
+                x = 0;
+                y = 0;
+                w = 24;
+                h = 1;
+              };
+            }
+          ]
+          ++ lib.imap0 healthPanel (lib.attrValues healthServices)
+          ++ [
+            {
+              type = "timeseries";
+              title = "Probe latency";
+              gridPos = {
+                x = 0;
+                y = 1 + healthRows * 4;
+                w = 24;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "probe_duration_seconds{job=\"blackbox\"}";
+                  legendFormat = "{{instance}}";
+                  refId = "A";
+                }
+              ];
+              fieldConfig.defaults.unit = "s";
+            }
+          ];
 
       blackboxConfig = pkgs.writeText "ojuny-blackbox.yml" ''
         modules:
@@ -33,7 +138,7 @@
         title = card.title;
         gridPos = {
           x = card.col * dashboardScale;
-          y = card.row * 4;
+          y = card.row * 4 + healthHeight;
           w = card.w * dashboardScale;
           h = card.h * 4;
         };
@@ -56,7 +161,7 @@
           from = "now-6h";
           to = "now";
         };
-        panels = lib.mapAttrsToList toGrafanaPanel cfg.dashboard.cards;
+        panels = healthPanels ++ lib.mapAttrsToList toGrafanaPanel cfg.dashboard.cards;
       });
     in
     {

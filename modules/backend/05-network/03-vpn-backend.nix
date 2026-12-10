@@ -5,49 +5,40 @@
     { config, lib, pkgs, ... }:
     let
       cfg = config.ojuny.vpn;
-
-      peers = map (
-        peer:
-        {
-          inherit (peer) publicKey;
-          allowedIPs = lib.filter (value: value != "") (lib.splitString " " peer.allowedIPs);
-        }
-        // lib.optionalAttrs (peer.endpoint != "") { inherit (peer) endpoint; }
-        // lib.optionalAttrs (peer.persistentKeepalive > 0) {
-          inherit (peer) persistentKeepalive;
-        }
-      ) cfg.peers;
+      ldap = config.ojuny.ldap;
+      stateDir = "/var/lib/ojuny/wg-portal";
+      internalHost = "${cfg.hostName}.${config.networking.hostName}.${config.ojuny.domain}";
     in
     {
       options.ojuny.vpn = {
         enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "Run the WireGuard server.";
+          description = "Run the WireGuard portal with directory login.";
+        };
+
+        hostName = lib.mkOption {
+          type = lib.types.str;
+          default = "vpn";
+          description = "Subdomain label for the portal.";
+        };
+
+        port = lib.mkOption {
+          type = lib.types.port;
+          default = 8888;
+          description = "Portal web port, bound to loopback.";
         };
 
         interface = lib.mkOption {
           type = lib.types.str;
           default = "wg0";
-          description = "WireGuard interface name.";
-        };
-
-        address = lib.mkOption {
-          type = lib.types.str;
-          default = "10.44.0.1/24";
-          description = "Server address and prefix.";
+          description = "WireGuard interface name trusted for VPN clients.";
         };
 
         listenPort = lib.mkOption {
           type = lib.types.port;
           default = 51820;
-          description = "WireGuard UDP port. Forward this port on the router if remote access is required.";
-        };
-
-        privateKeyFile = lib.mkOption {
-          type = lib.types.str;
-          default = "/var/lib/ojuny/wireguard/private.key";
-          description = "WireGuard private key file. Generated when missing. Keep it outside the flake.";
+          description = "WireGuard UDP port opened in the firewall.";
         };
 
         openFirewall = lib.mkOption {
@@ -55,96 +46,117 @@
           default = true;
           description = "Open the WireGuard UDP port.";
         };
-
-        trustInterface = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Treat the WireGuard interface as trusted so clients can reach services.";
-        };
-
-        peers = lib.mkOption {
-          type = lib.types.listOf (
-            lib.types.submodule {
-              options = {
-                publicKey = lib.mkOption {
-                  type = lib.types.str;
-                  default = "";
-                  description = "Client public key.";
-                };
-
-                allowedIPs = lib.mkOption {
-                  type = lib.types.str;
-                  default = "";
-                  description = "Space-separated client addresses.";
-                };
-
-                endpoint = lib.mkOption {
-                  type = lib.types.str;
-                  default = "";
-                  description = "Optional client endpoint.";
-                };
-
-                persistentKeepalive = lib.mkOption {
-                  type = lib.types.int;
-                  default = 25;
-                  description = "Keepalive interval in seconds. Zero disables it.";
-                };
-              };
-            }
-          );
-          default = [ ];
-          description = "WireGuard peers.";
-        };
       };
 
-      config = {
-        systemd.tmpfiles.rules = lib.mkIf cfg.enable [
-          "d /var/lib/ojuny/wireguard 0700 root root -"
+      config = lib.mkIf cfg.enable {
+        boot.kernelModules = [ "wireguard" ];
+
+        virtualisation.docker.enable = true;
+        virtualisation.oci-containers.backend = "docker";
+        virtualisation.oci-containers.containers.wg-portal = {
+          image = "wgportal/wg-portal:v2";
+          # Host networking so the portal manages the host's WireGuard
+          # interface; NET_ADMIN is what configuring it needs.
+          extraOptions = [
+            "--cap-add=NET_ADMIN"
+            "--network=host"
+          ];
+          volumes = [
+            "${stateDir}:/app/config"
+            "${stateDir}/data:/app/data"
+            "/etc/wireguard:/etc/wireguard"
+          ];
+        };
+
+        systemd.tmpfiles.rules = [
+          "d ${stateDir} 0700 root root -"
+          "d ${stateDir}/data 0700 root root -"
         ];
 
-        systemd.services.ojuny-wireguard-key = lib.mkIf cfg.enable {
-          description = "Generate the WireGuard server key";
+        systemd.services.ojuny-vpn-secrets = {
+          description = "Generate the WireGuard portal configuration";
           wantedBy = [ "multi-user.target" ];
-          before = [ "wireguard-${cfg.interface}.service" ];
+          before = [ "docker-wg-portal.service" ];
+          after = [ "ojuny-ldap-secrets.service" ];
+          requires = [ "ojuny-ldap-secrets.service" ];
           path = [
             pkgs.coreutils
-            pkgs.wireguard-tools
+            pkgs.openssl
+            pkgs.gnugrep
           ];
           serviceConfig = {
             Type = "oneshot";
-            RemainAfterExit = true;
+            RemainAfterExit = false;
             UMask = "0077";
           };
           script = ''
             set -eu
-            key=${lib.escapeShellArg cfg.privateKeyFile}
-            dir="$(dirname "$key")"
-            install -d -m 0700 "$dir"
-            if [ ! -s "$key" ]; then
-              ${pkgs.wireguard-tools}/bin/wg genkey > "$key"
+            state_dir=${lib.escapeShellArg stateDir}
+            admin_file="$state_dir/admin.env"
+            touch "$admin_file"
+            chmod 0600 "$admin_file"
+            if ! grep -q '^WG_PORTAL_ADMIN_PASSWORD=' "$admin_file"; then
+              printf 'WG_PORTAL_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$admin_file"
             fi
-            chmod 0600 "$key"
-            ${pkgs.wireguard-tools}/bin/wg pubkey < "$key" > "$dir/public.key"
-            chmod 0644 "$dir/public.key"
+            set -a
+            . "$admin_file"
+            set +a
+            ldap_password="$(cut -d= -f2- ${lib.escapeShellArg "${ldap.stateDir}/admin-password"})"
+            session_secret="$(openssl rand -hex 16)"
+            csrf_secret="$(openssl rand -hex 16)"
+            cat > "$state_dir/config.yml" <<EOF
+            core:
+              admin_user: admin
+              admin_password: "$WG_PORTAL_ADMIN_PASSWORD"
+              self_provisioning_allowed: true
+              create_default_peer_on_login: true
+            web:
+              listening_address: "127.0.0.1:${toString cfg.port}"
+              external_url: "http://${internalHost}"
+              session_secret: "$session_secret"
+              csrf_secret: "$csrf_secret"
+            database:
+              type: sqlite
+              dsn: /app/data/wg-portal.sqlite
+            statistics:
+              listening_address: "127.0.0.1:8787"
+            auth:
+              ldap:
+                - provider_name: Ojuny
+                  url: ldap://127.0.0.1:${toString ldap.port}
+                  bind_user: cn=admin,${ldap.baseDn}
+                  bind_pass: "$ldap_password"
+                  base_dn: ou=people,${ldap.baseDn}
+                  login_filter: (&(objectClass=inetOrgPerson)(uid={{login_identifier}}))
+                  admin_group: cn=admins,ou=groups,${ldap.baseDn}
+                  sync_interval: 0
+                  sync_filter: (objectClass=inetOrgPerson)
+                  registration_enabled: true
+                  field_map:
+                    user_identifier: uid
+                    email: mail
+                    firstname: cn
+                    lastname: sn
+                    memberof: memberOf
+            EOF
+            chmod 0600 "$state_dir/config.yml"
           '';
         };
 
-        environment.systemPackages = lib.mkIf cfg.enable [
-          (pkgs.writeShellScriptBin "ojuny-wireguard-pubkey" ''
-            ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg "${builtins.dirOf cfg.privateKeyFile}/public.key"}
-          '')
-        ];
+        ojuny.services.vpn = {
+          enable = true;
+          displayName = "VPN";
+          description = "WireGuard VPN portal";
+          port = cfg.port;
+          protocol = "http";
+          hostName = cfg.hostName;
+          expose = "proxy";
+          dashboard.category = "Network";
+        };
 
-      networking.wireguard.interfaces.${cfg.interface} = lib.mkIf cfg.enable {
-        ips = [ cfg.address ];
-        listenPort = cfg.listenPort;
-        privateKeyFile = cfg.privateKeyFile;
-        peers = peers;
-      };
-
-        networking.firewall = lib.mkIf cfg.enable {
+        networking.firewall = {
           allowedUDPPorts = lib.optional cfg.openFirewall cfg.listenPort;
-          trustedInterfaces = lib.optional cfg.trustInterface cfg.interface;
+          trustedInterfaces = [ cfg.interface ];
         };
       };
     };

@@ -38,12 +38,38 @@
           homeDirectory: ${user.home}
           loginShell: ${if user.shell != null then toString user.shell else "/run/current-system/sw/bin/bash"}
           userPassword: {CRYPT}${user.hashedPassword}
+          objectClass: extensibleObject
+          ${memberOfLines name}
         '';
 
       userEntries = lib.concatMapStringsSep "\n" mkUserEntry userNameIndex;
 
       adminUsers = lib.filter (name: builtins.elem "wheel" usableUsers.${name}.extraGroups) userNameList;
       memberLines = names: lib.concatMapStringsSep "\n" (name: "memberUid: ${name}") names;
+
+      # Our groups are posixGroups (memberUid), so directories do not expose
+      # memberOf on users by themselves. Derive it from the same membership
+      # lists for consumers that map roles from memberOf (wg-portal, ...).
+      groupMembers = {
+        users = userNameList;
+        admins = adminUsers;
+        admin = adminUsers;
+      };
+
+      memberOfLines =
+        name:
+        lib.concatMapStringsSep "\n" (
+          group: "memberOf: cn=${group},ou=groups,${cfg.baseDn}"
+        ) (lib.attrNames (lib.filterAttrs (_: members: builtins.elem name members) groupMembers));
+
+      # memberOf is not part of core/cosine/inetorgperson/nis; define it the
+      # way Active Directory does so extensibleObject entries may carry it.
+      memberOfSchema = pkgs.writeText "memberof.schema" ''
+        attributetype ( 1.2.840.113556.1.4.656 NAME 'memberOf'
+          DESC 'Group that the entry belongs to'
+          EQUALITY distinguishedNameMatch
+          SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 )
+      '';
 
       ldif = ''
         dn: ${cfg.baseDn}
@@ -136,6 +162,7 @@
                 "${pkgs.openldap}/etc/schema/cosine.ldif"
                 "${pkgs.openldap}/etc/schema/inetorgperson.ldif"
                 "${pkgs.openldap}/etc/schema/nis.ldif"
+                memberOfSchema
               ];
 
               "olcDatabase={-1}frontend" = {
