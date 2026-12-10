@@ -47,6 +47,18 @@
           description = "Public hostname or address clients use as endpoint. Empty leaves it to the portal.";
         };
 
+        additionalAllowedIPs = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Comma separated networks clients may also route through the VPN, for example 192.168.2.0/24 or 0.0.0.0/0.";
+        };
+
+        autoEndpoint = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Detect the public address for the client endpoint when externalHost is empty.";
+        };
+
         listenPort = lib.mkOption {
           type = lib.types.port;
           default = 51820;
@@ -134,6 +146,7 @@
               admin_api_token: "$WG_PORTAL_API_TOKEN"
               self_provisioning_allowed: true
               create_default_peer_on_login: true
+              create_default_peer_on_user_creation: true
             web:
               listening_address: "127.0.0.1:${toString cfg.port}"
               external_url: "http://${internalHost}"
@@ -168,7 +181,6 @@
 
         systemd.services.ojuny-vpn-provision = {
           description = "Provision the WireGuard portal interface";
-          wantedBy = [ "multi-user.target" ];
           after = [
             "docker-wg-portal.service"
             "ojuny-vpn-secrets.service"
@@ -196,10 +208,26 @@
             # entrypoint (and every web page behind it) is reachable.
             ALLOWED_IPS = lib.concatStringsSep "," (
               lib.optional (config.ojuny.network.address != "") "${config.ojuny.network.address}/32"
+              ++ lib.filter (value: value != "") (
+                lib.splitString "," (lib.replaceStrings [ " " ] [ "" ] cfg.additionalAllowedIPs)
+              )
             );
-            ENDPOINT = if cfg.externalHost != "" then "${cfg.externalHost}:${toString cfg.listenPort}" else "";
+            EXTERNAL_HOST = cfg.externalHost;
+            AUTO_ENDPOINT = if cfg.autoEndpoint then "1" else "0";
+            LOCAL_ADDRESS = config.ojuny.network.address;
           };
           script = "${pkgs.python3}/bin/python3 ${./vpn-provision.py}";
+        };
+
+        # Timer-driven so a pending VPN setup never fails a system switch;
+        # the service retries on its own schedule.
+        systemd.timers.ojuny-vpn-provision = {
+          description = "Retry provisioning the WireGuard portal interface";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "2min";
+            OnUnitActiveSec = "30min";
+          };
         };
 
         ojuny.services.vpn = {

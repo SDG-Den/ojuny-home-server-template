@@ -14,7 +14,10 @@ INTERFACE = os.environ.get("INTERFACE", "wg0")
 ADDRESS = os.environ.get("ADDRESS", "10.44.0.1/24")
 LISTEN_PORT = int(os.environ.get("LISTEN_PORT", "51820"))
 ALLOWED_IPS = [value for value in os.environ.get("ALLOWED_IPS", "").split(",") if value]
-ENDPOINT = os.environ.get("ENDPOINT", "")
+EXTERNAL_HOST = os.environ.get("EXTERNAL_HOST", "")
+AUTO_ENDPOINT = os.environ.get("AUTO_ENDPOINT", "0") == "1"
+LOCAL_ADDRESS = os.environ.get("LOCAL_ADDRESS", "")
+ENDPOINT = ""
 
 BASE = "http://127.0.0.1:{}".format(PORTAL_PORT)
 
@@ -105,28 +108,46 @@ def desired():
     return value
 
 
-def main():
-    password, token = admin_credentials()
-    candidates = auth_candidates(password, token)
-    if not candidates:
-        log("warning: wg-portal admin credentials unavailable")
-        raise SystemExit(1)
-    auth = wait(candidates)
-    if auth is None:
-        log("warning: wg-portal did not become reachable")
-        # The API token is only stored when the admin user is first created,
-        # so a database from before the token existed can never authenticate.
-        log(
-            "hint: if the admin user predates the API token, reset the portal "
-            "database once by removing {} and restarting docker-wg-portal".format(DATABASE_FILE)
-        )
-        raise SystemExit(1)
+def fetch_text(url, timeout=10):
+    request = urllib.request.Request(url, headers={"Accept": "text/plain"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.read().decode("utf-8", errors="replace").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def detect_endpoint():
+    # The endpoint written into client configs must be reachable from the
+    # client: the configured host, the detected public address, or - when
+    # nothing better is known - the server's own address.
+    if EXTERNAL_HOST:
+        return "{}:{}".format(EXTERNAL_HOST, LISTEN_PORT)
+    if AUTO_ENDPOINT:
+        for url in (
+            "https://api.ipify.org",
+            "https://ifconfig.me/ip",
+            "https://checkip.amazonaws.com",
+        ):
+            value = fetch_text(url)
+            try:
+                address = ipaddress.ip_address(value)
+            except ValueError:
+                continue
+            if address.version == 4 and not address.is_private:
+                return "{}:{}".format(address, LISTEN_PORT)
+    if LOCAL_ADDRESS:
+        return "{}:{}".format(LOCAL_ADDRESS, LISTEN_PORT)
+    return ""
+
+
+def ensure_interface(auth):
     status, interfaces = http("/interface/all", auth=auth)
     if status != 200 or not isinstance(interfaces, list):
         log("warning: wg-portal interface list unavailable: {}".format(status))
         return
-    current = next((item for item in interfaces if item.get("Identifier") == INTERFACE), None)
     wanted = desired()
+    current = next((item for item in interfaces if item.get("Identifier") == INTERFACE), None)
     if current is None:
         status, template = http("/interface/prepare", auth=auth)
         if status != 200 or not isinstance(template, dict):
@@ -134,11 +155,16 @@ def main():
             return
         template.update(wanted)
         status, body = http("/interface/new", method="POST", data=template, auth=auth)
-        if status in (200, 201):
-            log("VPN interface created: {}".format(INTERFACE))
-        else:
+        if status not in (200, 201):
             log("warning: VPN interface creation failed: {} {}".format(status, body))
-        return
+            return
+        log("VPN interface created: {}".format(INTERFACE))
+        # The create endpoint may ignore non-essential fields, so compare
+        # against the stored record and repair them with an update.
+        status, current = http("/interface/by-id/{}".format(INTERFACE), auth=auth)
+        if status != 200 or not isinstance(current, dict):
+            log("warning: VPN interface read-back failed: {}".format(status))
+            return
     changed = {key: value for key, value in wanted.items() if current.get(key) != value}
     if not changed:
         log("VPN interface already present: {}".format(INTERFACE))
@@ -154,6 +180,60 @@ def main():
         log("VPN interface updated: {}".format(", ".join(sorted(changed))))
     else:
         log("warning: VPN interface update failed: {} {}".format(status, body))
+
+
+def ensure_peer_endpoints(auth):
+    # Peers created before the endpoint was configured keep an empty
+    # "Endpoint = " line, which clients refuse to import.
+    if not ENDPOINT:
+        return
+    status, peers = http("/peer/by-interface/{}".format(INTERFACE), auth=auth)
+    if status != 200 or not isinstance(peers, list):
+        log("warning: wg-portal peer list unavailable: {}".format(status))
+        return
+    for peer in peers:
+        endpoint = peer.get("Endpoint")
+        if isinstance(endpoint, dict):
+            if endpoint.get("Value"):
+                continue
+            endpoint["Value"] = ENDPOINT
+        else:
+            if endpoint:
+                continue
+            peer["Endpoint"] = {"Value": ENDPOINT, "Overridable": True}
+        status, body = http(
+            "/peer/by-id/{}".format(peer.get("Identifier")),
+            method="PUT",
+            data=peer,
+            auth=auth,
+        )
+        if status == 200:
+            log("peer endpoint repaired: {}".format(peer.get("Identifier")))
+        else:
+            log("warning: peer endpoint repair failed: {} {}".format(status, body))
+
+
+def main():
+    global ENDPOINT
+    ENDPOINT = detect_endpoint()
+    log("client endpoint: {}".format(ENDPOINT or "not configured"))
+    password, token = admin_credentials()
+    candidates = auth_candidates(password, token)
+    if not candidates:
+        log("warning: wg-portal admin credentials unavailable")
+        raise SystemExit(1)
+    auth = wait(candidates)
+    if auth is None:
+        log("warning: wg-portal did not become reachable")
+        # The API token is only stored when the admin user is first created,
+        # so a database from before the token existed can never authenticate.
+        log(
+            "hint: if the admin user predates the API token, reset the portal "
+            "database once by removing {} and restarting docker-wg-portal".format(DATABASE_FILE)
+        )
+        raise SystemExit(1)
+    ensure_interface(auth)
+    ensure_peer_endpoints(auth)
 
 
 if __name__ == "__main__":
