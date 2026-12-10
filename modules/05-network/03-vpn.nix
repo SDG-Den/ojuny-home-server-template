@@ -25,8 +25,14 @@
         # @option widget = "spin"; label = "Portal port"; group = "VPN"; min = 1; max = 65535;
         ojuny.vpn.port = 8888;
 
-        # @option widget = "text"; label = "Interface"; group = "VPN"; advanced = true; description = "WireGuard interface name. Create the interface once in the portal UI; clients of a trusted interface reach the proxy.";
+        # @option widget = "text"; label = "Interface"; group = "VPN"; advanced = true; description = "WireGuard interface name. The portal creates and owns the interface.";
         ojuny.vpn.interface = "wg0";
+
+        # @option widget = "text"; label = "VPN address"; group = "VPN"; advanced = true; description = "Interface address in CIDR form. Peers are assigned addresses from the same network.";
+        ojuny.vpn.address = "10.44.0.1/24";
+
+        # @option widget = "text"; label = "External endpoint"; group = "VPN"; description = "Public hostname or IP clients connect to. Leave empty to configure it later in the portal.";
+        ojuny.vpn.externalHost = "";
 
         # @option widget = "spin"; label = "Listen port"; group = "VPN"; min = 1; max = 65535; description = "WireGuard UDP port opened in the firewall. Set the same port on the interface in the portal.";
         ojuny.vpn.listenPort = 51820;

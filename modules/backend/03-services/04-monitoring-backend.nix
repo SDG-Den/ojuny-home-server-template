@@ -31,7 +31,7 @@
         type = "stat";
         title = service.displayName;
         gridPos = {
-          x = builtins.mod index 6 * 4;
+          x = (index - builtins.div index 6 * 6) * 4;
           y = 1 + builtins.div index 6 * 4;
           w = 4;
           h = 4;
