@@ -836,7 +836,61 @@ def jellyfin_reconcile():
     if not session:
         log("warning: Jellyfin machine login failed; skipping library reconcile")
         return
-    reconcile_libraries(base, emby_headers(session["AccessToken"]))
+    headers = emby_headers(session["AccessToken"])
+    reconcile_libraries(base, headers)
+    status, folders = http(base + "/Library/VirtualFolders", headers=headers)
+    library_ids = set()
+    if status == 200 and isinstance(folders, list):
+        library_ids = {
+            normalize_id(item.get("ItemId")) for item in folders if item.get("ItemId")
+        }
+    reconcile_user_views(base, headers, library_ids)
+
+
+def normalize_id(value):
+    return (value or "").replace("-", "").lower()
+
+
+def reconcile_user_views(base, headers, library_ids):
+    # Deleting a library leaves its id in each user's policy, and the home
+    # page keeps rendering the stale entries. Prune ids that no longer exist
+    # and log the resolved views so the home page state is visible.
+    status, users = http(base + "/Users", headers=headers)
+    if status != 200 or not isinstance(users, list):
+        log("warning: Jellyfin user list unavailable: {}".format(status))
+        return
+    for user in users:
+        user_id = user.get("Id")
+        name = user.get("Name")
+        policy = user.get("Policy") or {}
+        changed = False
+        for key in ("EnabledFolders", "GroupedFolders"):
+            values = policy.get(key) or []
+            kept = [value for value in values if normalize_id(value) in library_ids]
+            if kept != values:
+                policy[key] = kept
+                changed = True
+        if changed:
+            status, body = http(
+                base + "/Users/{}/Policy".format(user_id),
+                method="POST",
+                headers=headers,
+                data=policy,
+            )
+            if status in (200, 204):
+                log("Jellyfin user policy cleaned for: {}".format(name))
+            else:
+                log(
+                    "warning: Jellyfin user {} policy failed: {} {}".format(
+                        name, status, body
+                    )
+                )
+        status, views = http(base + "/Users/{}/Views".format(user_id), headers=headers)
+        if status == 200 and isinstance(views, dict):
+            names = ", ".join(
+                item.get("Name") or "" for item in views.get("Items") or []
+            )
+            log("Jellyfin views for {}: {}".format(name, names))
 
 
 def main():
