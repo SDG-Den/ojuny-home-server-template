@@ -85,6 +85,9 @@
           "d ${stateDir}/data 0700 root root -"
         ];
 
+        # The container reads its configuration only at startup.
+        systemd.services."docker-wg-portal".restartTriggers = [ "${stateDir}/config.yml" ];
+
         systemd.services.ojuny-vpn-secrets = {
           description = "Generate the WireGuard portal configuration";
           wantedBy = [ "multi-user.target" ];
