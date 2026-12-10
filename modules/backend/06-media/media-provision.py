@@ -561,12 +561,56 @@ def jellyfin_setup(password, opener):
         log("warning: Jellyfin authentication failed: {} {}".format(status, session))
         return None
     headers = emby_headers(token)
+    reconcile_libraries(base, headers)
+    return {"base": base, "token": token, "adminUser": username or "admin"}
+
+
+def reconcile_libraries(base, headers):
+    # Jellyfin does not reject a duplicate library name, so an unconditional
+    # POST accumulates one copy per provisioning run. Keep exactly one
+    # library per name, pointing at the expected path.
     libraries = [
         ("Movies", "movies", os.path.join(MEDIA_ROOT, "movies")),
         ("TV Shows", "tvshows", os.path.join(MEDIA_ROOT, "tv")),
         ("Music", "music", os.path.join(MEDIA_ROOT, "music")),
     ]
     for name, kind, path in libraries:
+        status, existing = http(base + "/Library/VirtualFolders", headers=headers)
+        copies = []
+        if status == 200 and isinstance(existing, list):
+            copies = [item for item in existing if item.get("Name") == name]
+        if len(copies) == 1 and path in (copies[0].get("Locations") or []):
+            log("Jellyfin library already present: {}".format(name))
+            continue
+        previous = None
+        while copies and len(copies) != previous:
+            previous = len(copies)
+            query = urllib.parse.urlencode({"name": name, "refreshLibrary": "false"})
+            status, body = http(
+                base + "/Library/VirtualFolders?" + query,
+                method="DELETE",
+                headers=headers,
+            )
+            if status not in (200, 204):
+                log(
+                    "warning: Jellyfin library {} cleanup failed: {} {}".format(
+                        name, status, body
+                    )
+                )
+                break
+            status, existing = http(base + "/Library/VirtualFolders", headers=headers)
+            copies = (
+                [item for item in existing if item.get("Name") == name]
+                if status == 200 and isinstance(existing, list)
+                else []
+            )
+        if copies:
+            log(
+                "warning: Jellyfin library {} still has {} copies".format(
+                    name, len(copies)
+                )
+            )
+            continue
         query = urllib.parse.urlencode(
             {"name": name, "collectionType": kind, "paths": path, "refreshLibrary": "true"}
         )
@@ -577,11 +621,8 @@ def jellyfin_setup(password, opener):
         )
         if status in (200, 204):
             log("Jellyfin library ensured: {}".format(name))
-        elif status == 400 and "already" in str(body).lower():
-            log("Jellyfin library already present: {}".format(name))
         else:
             log("warning: Jellyfin library {} failed: {} {}".format(name, status, body))
-    return {"base": base, "token": token, "adminUser": username or "admin"}
 
 
 def seerr_setup(password, jellyfin):
@@ -788,6 +829,22 @@ def seerr_configure():
                 )
 
 
+def jellyfin_reconcile():
+    # Runs on every pass so accumulated libraries are repaired in place,
+    # without resetting Jellyfin's database.
+    base = "http://{}:{}".format(BASE_LOCAL, JELLYFIN_PORT)
+    password = read_env(PASSWORD_FILE, "MEDIA_ADMIN_PASSWORD")
+    status, _ = http(base + "/System/Info/Public")
+    if status != 200:
+        log("warning: Jellyfin unreachable; skipping library reconcile")
+        return
+    session = authenticate_jellyfin(base, "jellyfin", password)
+    if not session:
+        log("warning: Jellyfin machine login failed; skipping library reconcile")
+        return
+    reconcile_libraries(base, emby_headers(session["AccessToken"]))
+
+
 def main():
     password = read_env(PASSWORD_FILE, "MEDIA_ADMIN_PASSWORD")
     qbt_password = read_env(QBIT_PASSWORD_FILE, "QBITTORRENT_PASSWORD")
@@ -857,6 +914,8 @@ def main():
             handle.write("done\n")
     if SEERR_ENABLED:
         seerr_configure()
+    if JELLYFIN_ENABLED and bootstrapped:
+        jellyfin_reconcile()
     log("media provisioning finished")
 
 
