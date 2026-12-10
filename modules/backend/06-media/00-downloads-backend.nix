@@ -93,6 +93,7 @@
           enable = true;
           profileDir = cfg.profileDir;
           webuiPort = cfg.port;
+          group = "media";
           openFirewall = false;
         };
 
@@ -103,6 +104,9 @@
         systemd.services.qbittorrent = lib.mkIf cfg.enable {
           wants = [ "ojuny-qbittorrent-secrets.service" ];
           after = [ "ojuny-qbittorrent-secrets.service" ];
+          # Downloads are shared with the *arr stack, which imports and
+          # removes them: keep everything group-writable.
+          serviceConfig.UMask = "0002";
         };
 
         systemd.services.ojuny-qbittorrent-secrets = lib.mkIf cfg.enable {

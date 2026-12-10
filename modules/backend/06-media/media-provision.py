@@ -193,6 +193,38 @@ def add_download_client(base, key, qbt_password, category):
         log("warning: download client on {} failed: {} {}".format(base, status, body))
 
 
+def configure_qbittorrent():
+    # Download into the shared media tree so the *arr apps, which run as the
+    # same media group, can import and clean up completed torrents. The
+    # qBittorrent default is its private profile directory.
+    base = arr_base(QBIT_PORT)
+    status, prefs = http(base + "/api/v2/app/preferences")
+    if status != 200 or not isinstance(prefs, dict):
+        log("warning: qBittorrent preferences unavailable: {}".format(status))
+        return
+    wanted = {
+        "save_path": os.path.join(MEDIA_ROOT, "downloads"),
+        "temp_path_enabled": False,
+    }
+    if all(prefs.get(key) == value for key, value in wanted.items()):
+        return
+    payload = urllib.parse.urlencode({"json": json.dumps(wanted)}).encode("utf-8")
+    request = urllib.request.Request(
+        base + "/api/v2/app/setPreferences",
+        data=payload,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            if response.status == 200:
+                log("qBittorrent save path set to {}".format(wanted["save_path"]))
+            else:
+                log("warning: qBittorrent save path failed: {}".format(response.status))
+    except Exception as error:  # noqa: BLE001
+        log("warning: qBittorrent save path failed: {}".format(error))
+
+
 def add_prowlarr_applications(prowlarr_key):
     base = arr_base(PROWLARR_PORT)
     status, schema = http(
@@ -766,6 +798,7 @@ def main():
 
     if QBIT_ENABLED:
         wait(arr_base(QBIT_PORT) + "/api/v2/app/version", "qBittorrent")
+        configure_qbittorrent()
     if PROWLARR_ENABLED:
         wait(arr_base(PROWLARR_PORT) + "/ping", "Prowlarr")
     if RADARR_ENABLED:
