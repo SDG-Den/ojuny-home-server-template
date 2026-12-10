@@ -250,6 +250,15 @@ def add_prowlarr_indexers(prowlarr_key):
     if status != 200 or not isinstance(schema, list):
         log("warning: Prowlarr indexer schema unavailable: {}".format(status))
         return
+    # Every indexer must be attached to an app profile; Prowlarr rejects
+    # the schema default of 0 with "App Profile Id must be greater than 0".
+    status, profiles = http(base + "/api/v1/appprofile", headers={"X-Api-Key": prowlarr_key})
+    app_profile_id = 0
+    if status == 200 and isinstance(profiles, list) and profiles:
+        app_profile_id = profiles[0].get("id") or 0
+    if app_profile_id <= 0:
+        log("warning: Prowlarr app profile unavailable: {}".format(status))
+        return
     status, existing = http(base + "/api/v1/indexer", headers={"X-Api-Key": prowlarr_key})
     existing_names = {
         (item.get("name") or "").lower() for item in existing
@@ -281,6 +290,7 @@ def add_prowlarr_indexers(prowlarr_key):
         template = candidates[0]
         template["name"] = wanted
         template["enable"] = True
+        template["appProfileId"] = app_profile_id
         status, body = http(
             base + "/api/v1/indexer",
             method="POST",
