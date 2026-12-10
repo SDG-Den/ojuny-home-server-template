@@ -14,6 +14,8 @@
         _: service: service.enable && service.expose == "proxy" && service.health.enable
       ) config.ojuny.services;
 
+      vpnEnabled = (config.ojuny.vpn or { }).enable or false;
+
       healthUrl =
         service:
         "http://${service.hostName}.${config.networking.hostName}.${config.ojuny.domain}${service.health.path}";
@@ -24,8 +26,8 @@
 
       healthCount = builtins.length healthTargets;
       healthRows = builtins.div (healthCount + 5) 6;
-      # Row header, the stat grid and the latency chart.
-      healthHeight = if healthCount == 0 then 0 else 1 + healthRows * 4 + 8;
+      # Row header, the stat grid, and three detail charts.
+      healthHeight = if healthCount == 0 then 0 else 1 + healthRows * 4 + (if vpnEnabled then 24 else 16);
 
       healthPanel = index: service: {
         type = "stat";
@@ -104,21 +106,184 @@
           ++ [
             {
               type = "timeseries";
-              title = "Probe latency";
+              title = "HTTP status";
               gridPos = {
                 x = 0;
                 y = 1 + healthRows * 4;
-                w = 24;
+                w = 12;
                 h = 8;
               };
               targets = [
                 {
-                  expr = "probe_duration_seconds{job=\"blackbox\"}";
+                  expr = "probe_http_status_code{job=\"blackbox\"}";
                   legendFormat = "{{instance}}";
                   refId = "A";
                 }
               ];
-              fieldConfig.defaults.unit = "s";
+              fieldConfig.defaults.unit = "none";
+            }
+            {
+              type = "stat";
+              title = "Failed units";
+              gridPos = {
+                x = 12;
+                y = 1 + healthRows * 4;
+                w = 12;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "sum(node_systemd_unit_state{state=\"failed\"} == 1)";
+                  refId = "A";
+                }
+              ];
+              options = {
+                reduceOptions.calcs = [ "lastNotNull" ];
+                colorMode = "background";
+                graphMode = "none";
+                textMode = "value";
+              };
+              fieldConfig.defaults = {
+                unit = "none";
+                thresholds = {
+                  mode = "absolute";
+                  steps = [
+                    {
+                      color = "green";
+                      value = null;
+                    }
+                    {
+                      color = "red";
+                      value = 1;
+                    }
+                  ];
+                };
+              };
+            }
+            {
+              type = "timeseries";
+              title = "CPU";
+              gridPos = {
+                x = 0;
+                y = 9 + healthRows * 4;
+                w = 6;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)";
+                  legendFormat = "CPU";
+                  refId = "A";
+                }
+              ];
+              fieldConfig.defaults.unit = "percent";
+            }
+            {
+              type = "timeseries";
+              title = "Memory";
+              gridPos = {
+                x = 6;
+                y = 9 + healthRows * 4;
+                w = 6;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100";
+                  legendFormat = "Memory";
+                  refId = "A";
+                }
+              ];
+              fieldConfig.defaults.unit = "percent";
+            }
+            {
+              type = "timeseries";
+              title = "Disk (/)";
+              gridPos = {
+                x = 12;
+                y = 9 + healthRows * 4;
+                w = 6;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "100 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100)";
+                  legendFormat = "Disk";
+                  refId = "A";
+                }
+              ];
+              fieldConfig.defaults.unit = "percent";
+            }
+            {
+              type = "timeseries";
+              title = "Network";
+              gridPos = {
+                x = 18;
+                y = 9 + healthRows * 4;
+                w = 6;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "rate(node_network_receive_bytes_total{device=~\"eth0|wg0\"}[5m])";
+                  legendFormat = "rx {{device}}";
+                  refId = "A";
+                }
+                {
+                  expr = "rate(node_network_transmit_bytes_total{device=~\"eth0|wg0\"}[5m])";
+                  legendFormat = "tx {{device}}";
+                  refId = "B";
+                }
+              ];
+              fieldConfig.defaults.unit = "Bps";
+            }
+          ]
+          ++ lib.optionals vpnEnabled [
+            {
+              type = "stat";
+              title = "VPN peers up";
+              gridPos = {
+                x = 0;
+                y = 17 + healthRows * 4;
+                w = 6;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "sum(wireguard_peer_up)";
+                  refId = "A";
+                }
+              ];
+              options = {
+                reduceOptions.calcs = [ "lastNotNull" ];
+                colorMode = "value";
+                graphMode = "none";
+                textMode = "value";
+              };
+              fieldConfig.defaults.unit = "none";
+            }
+            {
+              type = "timeseries";
+              title = "VPN traffic";
+              gridPos = {
+                x = 6;
+                y = 17 + healthRows * 4;
+                w = 18;
+                h = 8;
+              };
+              targets = [
+                {
+                  expr = "rate(wireguard_interface_received_bytes_total[5m])";
+                  legendFormat = "rx {{interface}}";
+                  refId = "A";
+                }
+                {
+                  expr = "rate(wireguard_interface_sent_bytes_total[5m])";
+                  legendFormat = "tx {{interface}}";
+                  refId = "B";
+                }
+              ];
+              fieldConfig.defaults.unit = "Bps";
             }
           ];
 
@@ -338,51 +503,7 @@
                 }
               )
             );
-            default = {
-              targets = {
-                title = "Targets up";
-                type = "stat";
-                query = "sum(up)";
-                unit = "short";
-                col = 0;
-                row = 0;
-                w = 2;
-                h = 1;
-              };
-              cpu = {
-                title = "CPU";
-                type = "timeseries";
-                query = "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)";
-                unit = "percent";
-                legend = "{{instance}}";
-                col = 2;
-                row = 0;
-                w = 2;
-                h = 2;
-              };
-              memory = {
-                title = "Memory";
-                type = "timeseries";
-                query = "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100";
-                unit = "percent";
-                legend = "{{instance}}";
-                col = 4;
-                row = 0;
-                w = 2;
-                h = 2;
-              };
-              filesystem = {
-                title = "Filesystem";
-                type = "timeseries";
-                query = "100 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100)";
-                unit = "percent";
-                legend = "{{instance}}";
-                col = 0;
-                row = 2;
-                w = 3;
-                h = 2;
-              };
-            };
+            default = { };
             description = "Grafana dashboard cards. Use the grid editor to arrange them.";
           };
         };
@@ -453,7 +574,15 @@
                 }
               ];
             }
-          ];
+          ]
+          ++ lib.optional vpnEnabled {
+            job_name = "wg-portal";
+            static_configs = [
+              {
+                targets = [ "127.0.0.1:8788" ];
+              }
+            ];
+          };
           exporters.node = {
             enable = true;
             port = 9101;
