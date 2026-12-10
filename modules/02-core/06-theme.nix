@@ -33,6 +33,8 @@
         # every module it detects, which drags full Qt/GTK/GNOME/Chromium
         # closures (and qt6ct) onto the machine. Keep only console, fonts
         # and boot visuals.
+        stylix.enableReleaseChecks = false;
+
         stylix.targets = lib.genAttrs
           [
             "chromium"

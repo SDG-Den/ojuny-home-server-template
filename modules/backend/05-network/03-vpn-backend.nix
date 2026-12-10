@@ -148,7 +148,7 @@
                     email: mail
                     firstname: cn
                     lastname: sn
-                    memberof: memberOf
+                    memberof: ojunyMemberOf
             EOF
             chmod 0600 "$state_dir/config.yml"
           '';

@@ -59,17 +59,46 @@
       memberOfLines =
         name:
         lib.concatMapStringsSep "\n" (
-          group: "memberOf: cn=${group},ou=groups,${cfg.baseDn}"
+          group: "ojunyMemberOf: cn=${group},ou=groups,${cfg.baseDn}"
         ) (lib.attrNames (lib.filterAttrs (_: members: builtins.elem name members) groupMembers));
 
-      # memberOf is not part of core/cosine/inetorgperson/nis; define it the
-      # way Active Directory does so extensibleObject entries may carry it.
-      # Schema includes are LDIF entries, not raw schema text.
+      groupsOf =
+        name:
+        lib.attrNames (lib.filterAttrs (_: members: builtins.elem name members) groupMembers);
+
+      # Declarative content only creates missing entries, so existing users
+      # never gain new attributes. These LDIF modifications bring them up to
+      # date on every activation; both operations are idempotent.
+      objectClassLdif = pkgs.writeText "ojuny-objectclass.ldif" (
+        lib.concatMapStringsSep "\n" (name: ''
+          dn: uid=${name},ou=people,${cfg.baseDn}
+          changetype: modify
+          add: objectClass
+          objectClass: extensibleObject
+          -
+        '') userNameList
+      );
+
+      memberOfLdif = pkgs.writeText "ojuny-memberof.ldif" (
+        lib.concatMapStringsSep "\n" (name: ''
+          dn: uid=${name},ou=people,${cfg.baseDn}
+          changetype: modify
+          replace: ojunyMemberOf
+          ${lib.concatMapStringsSep "\n" (
+            group: "ojunyMemberOf: cn=${group},ou=groups,${cfg.baseDn}"
+          ) (groupsOf name)}
+          -
+        '') (lib.filter (name: groupsOf name != [ ]) userNameList)
+      );
+
+      # memberOf is already a built-in (operational) slapd attribute maintained
+      # by the memberof overlay, so a user-managed variant is defined under its
+      # own name and mapped by consumers (wg-portal field_map).
       memberOfSchema = pkgs.writeText "memberof.schema" ''
-        dn: cn=memberof,cn=schema,cn=config
+        dn: cn=ojunymemberof,cn=schema,cn=config
         objectClass: olcSchemaConfig
-        cn: memberof
-        olcAttributeTypes: ( 1.2.840.113556.1.4.656 NAME 'memberOf' DESC 'Group that the entry belongs to' EQUALITY distinguishedNameMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 )
+        cn: ojunymemberof
+        olcAttributeTypes: ( 2.25.220216917635951013243718639017874093726 NAME 'ojunyMemberOf' DESC 'Groups an entry belongs to' EQUALITY distinguishedNameMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 )
       '';
 
       ldif = ''
@@ -292,6 +321,29 @@
         systemd.services.openldap = {
           requires = [ "ojuny-ldap-secrets.service" ];
           after = [ "ojuny-ldap-secrets.service" ];
+        };
+
+        systemd.services.ojuny-ldap-sync = lib.mkIf (userNameList != [ ]) {
+          description = "Apply directory attribute updates to existing entries";
+          wantedBy = [ "multi-user.target" ];
+          requires = [ "openldap.service" ];
+          after = [ "openldap.service" ];
+          path = [
+            pkgs.openldap
+            pkgs.coreutils
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            set -eu
+            password="$(cut -d= -f2- /var/lib/ojuny/ldap/admin-password)"
+            ${pkgs.openldap}/bin/ldapmodify -c -x -H ldap://127.0.0.1:${toString cfg.port} \
+              -D ${lib.escapeShellArg "cn=admin,${cfg.baseDn}"} -w "$password" -f ${objectClassLdif} || true
+            ${pkgs.openldap}/bin/ldapmodify -x -H ldap://127.0.0.1:${toString cfg.port} \
+              -D ${lib.escapeShellArg "cn=admin,${cfg.baseDn}"} -w "$password" -f ${memberOfLdif}
+          '';
         };
       };
     };
