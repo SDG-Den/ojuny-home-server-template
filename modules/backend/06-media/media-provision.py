@@ -566,9 +566,10 @@ def jellyfin_setup(password, opener):
 
 
 def reconcile_libraries(base, headers):
-    # Jellyfin does not reject a duplicate library name, so an unconditional
-    # POST accumulates one copy per provisioning run. Keep exactly one
-    # library per name, pointing at the expected path.
+    # Jellyfin does not reject a duplicate library name: AddVirtualFolder
+    # creates Movies, Movies2, Movies3, ... when the internal folder already
+    # exists. Keep exactly one library per name, pointing at the expected
+    # path, and drop the numbered duplicates.
     libraries = [
         ("Movies", "movies", os.path.join(MEDIA_ROOT, "movies")),
         ("TV Shows", "tvshows", os.path.join(MEDIA_ROOT, "tv")),
@@ -576,41 +577,34 @@ def reconcile_libraries(base, headers):
     ]
     for name, kind, path in libraries:
         status, existing = http(base + "/Library/VirtualFolders", headers=headers)
-        copies = []
-        if status == 200 and isinstance(existing, list):
-            copies = [item for item in existing if item.get("Name") == name]
-        if len(copies) == 1 and path in (copies[0].get("Locations") or []):
-            log("Jellyfin library already present: {}".format(name))
-            continue
-        previous = None
-        while copies and len(copies) != previous:
-            previous = len(copies)
-            query = urllib.parse.urlencode({"name": name, "refreshLibrary": "false"})
+        entries = existing if status == 200 and isinstance(existing, list) else []
+        pattern = re.compile(r"^{}\d*$".format(re.escape(name)), re.IGNORECASE)
+        matching = [item for item in entries if pattern.match(item.get("Name") or "")]
+        keep = next((item for item in matching if (item.get("Name") or "") == name), None)
+        for item in matching:
+            if keep is not None and item.get("Name") == keep.get("Name") and item.get("ItemId") == keep.get("ItemId"):
+                continue
+            query = urllib.parse.urlencode(
+                {"name": item.get("Name"), "refreshLibrary": "false"}
+            )
             status, body = http(
                 base + "/Library/VirtualFolders?" + query,
                 method="DELETE",
                 headers=headers,
             )
-            if status not in (200, 204):
+            if status in (200, 204):
+                log("Jellyfin library removed: {}".format(item.get("Name")))
+            else:
                 log(
-                    "warning: Jellyfin library {} cleanup failed: {} {}".format(
-                        name, status, body
+                    "warning: Jellyfin library {} removal failed: {} {}".format(
+                        item.get("Name"), status, body
                     )
                 )
-                break
-            status, existing = http(base + "/Library/VirtualFolders", headers=headers)
-            copies = (
-                [item for item in existing if item.get("Name") == name]
-                if status == 200 and isinstance(existing, list)
-                else []
-            )
-        if copies:
-            log(
-                "warning: Jellyfin library {} still has {} copies".format(
-                    name, len(copies)
-                )
-            )
+        if keep is not None and (keep.get("Locations") or []) == [path]:
+            log("Jellyfin library already present: {}".format(name))
             continue
+        # A POST with an existing name only replaces the media paths, so this
+        # creates the library or repairs its locations.
         query = urllib.parse.urlencode(
             {"name": name, "collectionType": kind, "paths": path, "refreshLibrary": "true"}
         )
