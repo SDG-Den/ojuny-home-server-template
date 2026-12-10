@@ -65,10 +65,7 @@
       # memberOf is not part of core/cosine/inetorgperson/nis; define it the
       # way Active Directory does so extensibleObject entries may carry it.
       memberOfSchema = pkgs.writeText "memberof.schema" ''
-        attributetype ( 1.2.840.113556.1.4.656 NAME 'memberOf'
-          DESC 'Group that the entry belongs to'
-          EQUALITY distinguishedNameMatch
-          SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 )
+        attributetype ( 1.2.840.113556.1.4.656 NAME 'memberOf' DESC 'Group that the entry belongs to' EQUALITY distinguishedNameMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 )
       '';
 
       ldif = ''

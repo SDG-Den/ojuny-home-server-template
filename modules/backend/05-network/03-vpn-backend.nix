@@ -141,7 +141,6 @@
                   base_dn: ou=people,${ldap.baseDn}
                   login_filter: (&(objectClass=inetOrgPerson)(uid={{login_identifier}}))
                   admin_group: cn=admins,ou=groups,${ldap.baseDn}
-                  sync_interval: 0
                   sync_filter: (objectClass=inetOrgPerson)
                   registration_enabled: true
                   field_map:
