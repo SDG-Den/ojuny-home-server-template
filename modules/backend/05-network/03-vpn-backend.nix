@@ -131,7 +131,7 @@
               type: sqlite
               dsn: /app/data/wg-portal.sqlite
             statistics:
-              listening_address: "127.0.0.1:8787"
+              listening_address: "127.0.0.1:8788"
             auth:
               ldap:
                 - provider_name: Ojuny
@@ -166,6 +166,12 @@
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = "30s";
+          };
+          unitConfig = {
+            StartLimitBurst = 10;
+            StartLimitIntervalSec = 600;
           };
           environment = {
             PORTAL_PORT = toString cfg.port;
