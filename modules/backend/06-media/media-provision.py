@@ -565,16 +565,20 @@ def jellyfin_setup(password, opener):
     return {"base": base, "token": token, "adminUser": username or "admin"}
 
 
+def library_specs():
+    return [
+        ("Movies", "movies", os.path.join(MEDIA_ROOT, "movies")),
+        ("TV Shows", "tvshows", os.path.join(MEDIA_ROOT, "tv")),
+        ("Music", "music", os.path.join(MEDIA_ROOT, "music")),
+    ]
+
+
 def reconcile_libraries(base, headers):
     # Jellyfin does not reject a duplicate library name: AddVirtualFolder
     # creates Movies, Movies2, Movies3, ... when the internal folder already
     # exists. Keep exactly one library per name, pointing at the expected
     # path, and drop the numbered duplicates.
-    libraries = [
-        ("Movies", "movies", os.path.join(MEDIA_ROOT, "movies")),
-        ("TV Shows", "tvshows", os.path.join(MEDIA_ROOT, "tv")),
-        ("Music", "music", os.path.join(MEDIA_ROOT, "music")),
-    ]
+    libraries = library_specs()
     for name, kind, path in libraries:
         status, existing = http(base + "/Library/VirtualFolders", headers=headers)
         entries = existing if status == 200 and isinstance(existing, list) else []
@@ -852,13 +856,15 @@ def normalize_id(value):
 
 
 def reconcile_user_views(base, headers, library_ids):
-    # Deleting a library leaves its id in each user's policy, and the home
-    # page keeps rendering the stale entries. Prune ids that no longer exist
-    # and log the resolved views so the home page state is visible.
+    # Deleting a library leaves its CollectionFolder row behind until a
+    # library validation runs (RemoveVirtualFolder with refreshLibrary=false
+    # does not validate). The home page keeps rendering those rows, so detect
+    # them from the resolved views and request one refresh to prune them.
     status, users = http(base + "/Users", headers=headers)
     if status != 200 or not isinstance(users, list):
         log("warning: Jellyfin user list unavailable: {}".format(status))
         return
+    seen = set()
     for user in users:
         user_id = user.get("Id")
         name = user.get("Name")
@@ -887,10 +893,27 @@ def reconcile_user_views(base, headers, library_ids):
                 )
         status, views = http(base + "/Users/{}/Views".format(user_id), headers=headers)
         if status == 200 and isinstance(views, dict):
-            names = ", ".join(
-                item.get("Name") or "" for item in views.get("Items") or []
+            names = [item.get("Name") or "" for item in views.get("Items") or []]
+            seen.update(names)
+            log("Jellyfin views for {}: {}".format(name, ", ".join(names)))
+    stale = sorted(
+        name
+        for name in seen
+        if any(
+            re.match(r"^{}\d+$".format(re.escape(library)), name, re.IGNORECASE)
+            for library, _, _ in library_specs()
+        )
+    )
+    if stale:
+        status, body = http(base + "/Library/Refresh", method="POST", headers=headers)
+        if status in (200, 204):
+            log(
+                "Jellyfin library refresh requested to prune stale views: {}".format(
+                    ", ".join(stale)
+                )
             )
-            log("Jellyfin views for {}: {}".format(name, names))
+        else:
+            log("warning: Jellyfin library refresh failed: {} {}".format(status, body))
 
 
 def main():
