@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable NFS"; group = "NFS";
-        ojuny.shares.nfs.enable = false;
+        ojuny.shares.nfs.enable = true;
 
         # @option widget = "switch"; label = "Open firewall"; group = "NFS";
         ojuny.shares.nfs.openFirewall = true;
