@@ -35,6 +35,18 @@
           description = "WireGuard interface name trusted for VPN clients.";
         };
 
+        address = lib.mkOption {
+          type = lib.types.str;
+          default = "10.44.0.1/24";
+          description = "Address of the WireGuard interface. Peers get addresses from the same network.";
+        };
+
+        externalHost = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Public hostname or address clients use as endpoint. Empty leaves it to the portal.";
+        };
+
         listenPort = lib.mkOption {
           type = lib.types.port;
           default = 51820;
@@ -141,6 +153,35 @@
             EOF
             chmod 0600 "$state_dir/config.yml"
           '';
+        };
+
+        systemd.services.ojuny-vpn-provision = {
+          description = "Provision the WireGuard portal interface";
+          wantedBy = [ "multi-user.target" ];
+          after = [
+            "docker-wg-portal.service"
+            "ojuny-vpn-secrets.service"
+          ];
+          wants = [ "docker-wg-portal.service" ];
+          path = [ pkgs.python3 ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          environment = {
+            PORTAL_PORT = toString cfg.port;
+            ADMIN_FILE = "${stateDir}/admin.env";
+            INTERFACE = cfg.interface;
+            ADDRESS = cfg.address;
+            LISTEN_PORT = toString cfg.listenPort;
+            # Peers may also route the server's own address, so the proxy
+            # entrypoint (and every web page behind it) is reachable.
+            ALLOWED_IPS = lib.concatStringsSep "," (
+              lib.optional (config.ojuny.network.address != "") "${config.ojuny.network.address}/32"
+            );
+            ENDPOINT = if cfg.externalHost != "" then "${cfg.externalHost}:${toString cfg.listenPort}" else "";
+          };
+          script = "${pkgs.python3}/bin/python3 ${./vpn-provision.py}";
         };
 
         ojuny.services.vpn = {
