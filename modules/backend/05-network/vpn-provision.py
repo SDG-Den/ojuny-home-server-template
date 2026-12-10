@@ -88,7 +88,8 @@ def main():
         return
     if not wait(password):
         log("warning: wg-portal did not become reachable")
-        return
+        # Fail so systemd retries: at boot the container may still be starting.
+        raise SystemExit(1)
     status, interfaces = http("/interface/all", password=password)
     if status != 200 or not isinstance(interfaces, list):
         log("warning: wg-portal interface list unavailable: {}".format(status))
