@@ -43,6 +43,7 @@
       self.modules.nixos.media-shows
       self.modules.nixos.media-music
       self.modules.nixos.media-jellyfin
+      self.modules.nixos.media-rescan
       self.modules.nixos.system-extra-daemons
       self.modules.nixos.system-ojuny-server
     ];
