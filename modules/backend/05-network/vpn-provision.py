@@ -9,6 +9,7 @@ import urllib.request
 
 PORTAL_PORT = int(os.environ.get("PORTAL_PORT", "8888"))
 ADMIN_FILE = os.environ.get("ADMIN_FILE", "/var/lib/ojuny/wg-portal/admin.env")
+DATABASE_FILE = os.environ.get("DATABASE_FILE", "/var/lib/ojuny/wg-portal/data/wg-portal.sqlite")
 INTERFACE = os.environ.get("INTERFACE", "wg0")
 ADDRESS = os.environ.get("ADDRESS", "10.44.0.1/24")
 LISTEN_PORT = int(os.environ.get("LISTEN_PORT", "51820"))
@@ -113,7 +114,12 @@ def main():
     auth = wait(candidates)
     if auth is None:
         log("warning: wg-portal did not become reachable")
-        # Fail so systemd retries: at boot the container may still be starting.
+        # The API token is only stored when the admin user is first created,
+        # so a database from before the token existed can never authenticate.
+        log(
+            "hint: if the admin user predates the API token, reset the portal "
+            "database once by removing {} and restarting docker-wg-portal".format(DATABASE_FILE)
+        )
         raise SystemExit(1)
     status, interfaces = http("/interface/all", auth=auth)
     if status != 200 or not isinstance(interfaces, list):

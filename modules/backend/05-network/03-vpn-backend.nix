@@ -188,6 +188,7 @@
           environment = {
             PORTAL_PORT = toString cfg.port;
             ADMIN_FILE = "${stateDir}/admin.env";
+            DATABASE_FILE = "${stateDir}/data/wg-portal.sqlite";
             INTERFACE = cfg.interface;
             ADDRESS = cfg.address;
             LISTEN_PORT = toString cfg.listenPort;
