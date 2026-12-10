@@ -24,148 +24,179 @@
 
       serviceTargets = lib.optionals config.ojuny.proxy.enable healthTargets;
 
-      healthCount = builtins.length healthTargets;
-      healthRows = builtins.div (healthCount + 5) 6;
-      # Row header, the stat grid, and three detail charts.
-      healthHeight = if healthCount == 0 then 0 else 1 + healthRows * 4 + (if vpnEnabled then 24 else 16);
+      # Row header, the service table, failed units and the host row, plus
+      # the VPN panels when the portal is enabled.
+      healthHeight = if vpnEnabled then 33 else 25;
 
-      healthPanel = index: service: {
-        type = "stat";
-        title = service.displayName;
+      serviceTable = {
+        type = "table";
+        title = "Service status";
         gridPos = {
-          x = (index - builtins.div index 6 * 6) * 4;
-          y = 1 + builtins.div index 6 * 4;
-          w = 4;
-          h = 4;
+          x = 0;
+          y = 1;
+          w = 24;
+          h = 8;
         };
         targets = [
           {
-            expr = "probe_success{job=\"blackbox\", instance=\"${healthUrl service}\"}";
-            legendFormat = "";
+            expr = "probe_http_status_code{job=\"blackbox\"}";
+            format = "table";
+            instant = true;
             refId = "A";
           }
+          {
+            expr = "probe_success{job=\"blackbox\"}";
+            format = "table";
+            instant = true;
+            refId = "B";
+          }
         ];
-        options = {
-          reduceOptions.calcs = [ "lastNotNull" ];
-          colorMode = "background";
-          graphMode = "none";
-          textMode = "value";
-        };
-        fieldConfig.defaults = {
-          unit = "none";
-          mappings = [
-            {
-              type = "value";
-              options = {
-                "0" = {
-                  text = "DOWN";
-                  index = 0;
-                  color = "red";
-                };
-                "1" = {
-                  text = "UP";
-                  index = 1;
-                  color = "green";
-                };
+        transformations = [
+          {
+            id = "joinByField";
+            options = {
+              byField = "instance";
+              mode = "outer";
+            };
+          }
+          {
+            id = "organize";
+            options = {
+              excludeByName = {
+                Time = true;
+                "Time 1" = true;
+                "Time 2" = true;
+                __name__ = true;
+                "__name__ 1" = true;
+                "__name__ 2" = true;
+                job = true;
+                "job 1" = true;
+                "job 2" = true;
               };
-            }
-          ];
-          thresholds = {
-            mode = "absolute";
-            steps = [
+              renameByName = {
+                instance = "Service";
+                "Value #A" = "HTTP status";
+                "Value #B" = "Up";
+              };
+            };
+          }
+        ];
+        fieldConfig.overrides = [
+          {
+            matcher = {
+              id = "byName";
+              options = "Up";
+            };
+            properties = [
               {
-                color = "red";
-                value = null;
+                id = "mappings";
+                value = [
+                  {
+                    type = "value";
+                    options = {
+                      "0" = {
+                        text = "DOWN";
+                        index = 0;
+                        color = "red";
+                      };
+                      "1" = {
+                        text = "UP";
+                        index = 1;
+                        color = "green";
+                      };
+                    };
+                  }
+                ];
               }
               {
-                color = "green";
-                value = 1;
+                id = "custom.cellOptions";
+                value = {
+                  type = "color-background";
+                  mode = "basic";
+                };
               }
             ];
-          };
-        };
-      };
-
-      healthPanels =
-        if healthCount == 0 then
-          [ ]
-        else
-          [
-            {
-              type = "row";
-              title = "Service health";
-              gridPos = {
-                x = 0;
-                y = 0;
-                w = 24;
-                h = 1;
-              };
-            }
-          ]
-          ++ lib.imap0 healthPanel (lib.attrValues healthServices)
-          ++ [
-            {
-              type = "timeseries";
-              title = "HTTP status";
-              gridPos = {
-                x = 0;
-                y = 1 + healthRows * 4;
-                w = 12;
-                h = 8;
-              };
-              targets = [
-                {
-                  expr = "probe_http_status_code{job=\"blackbox\"}";
-                  legendFormat = "{{instance}}";
-                  refId = "A";
-                }
-              ];
-              fieldConfig.defaults.unit = "none";
-            }
-            {
-              type = "stat";
-              title = "Failed units";
-              gridPos = {
-                x = 12;
-                y = 1 + healthRows * 4;
-                w = 12;
-                h = 8;
-              };
-              targets = [
-                {
-                  expr = "sum(node_systemd_unit_state{state=\"failed\"} == 1)";
-                  refId = "A";
-                }
-              ];
-              options = {
-                reduceOptions.calcs = [ "lastNotNull" ];
-                colorMode = "background";
-                graphMode = "none";
-                textMode = "value";
-              };
-              fieldConfig.defaults = {
-                unit = "none";
-                thresholds = {
+          }
+          {
+            matcher = {
+              id = "byName";
+              options = "HTTP status";
+            };
+            properties = [
+              {
+                id = "custom.cellOptions";
+                value = {
+                  type = "color-background";
+                  mode = "basic";
+                };
+              }
+              {
+                id = "thresholds";
+                value = {
                   mode = "absolute";
                   steps = [
                     {
-                      color = "green";
+                      color = "red";
                       value = null;
                     }
                     {
+                      color = "green";
+                      value = 200;
+                    }
+                    {
+                      color = "orange";
+                      value = 400;
+                    }
+                    {
                       color = "red";
-                      value = 1;
+                      value = 500;
                     }
                   ];
                 };
-              };
+              }
+            ];
+          }
+        ];
+      };
+
+      healthPanels = [
+        {
+          type = "row";
+          title = "Service health";
+          gridPos = {
+            x = 0;
+            y = 0;
+            w = 24;
+            h = 1;
+          };
+        }
+        serviceTable
+        {
+          type = "table";
+          title = "Failed units";
+          gridPos = {
+            x = 0;
+            y = 9;
+            w = 24;
+            h = 8;
+          };
+          targets = [
+            {
+              expr = "node_systemd_unit_state{state=\"failed\"} == 1";
+              format = "table";
+              instant = true;
+              legendFormat = "{{name}}";
+              refId = "A";
             }
+          ];
+          fieldConfig.defaults.unit = "none";
+        }
             {
               type = "timeseries";
               title = "CPU";
               gridPos = {
                 x = 0;
-                y = 9 + healthRows * 4;
+                y = 17;
                 w = 6;
                 h = 8;
               };
@@ -183,7 +214,7 @@
               title = "Memory";
               gridPos = {
                 x = 6;
-                y = 9 + healthRows * 4;
+                y = 17;
                 w = 6;
                 h = 8;
               };
@@ -201,7 +232,7 @@
               title = "Disk (/)";
               gridPos = {
                 x = 12;
-                y = 9 + healthRows * 4;
+                y = 17;
                 w = 6;
                 h = 8;
               };
@@ -219,7 +250,7 @@
               title = "Network";
               gridPos = {
                 x = 18;
-                y = 9 + healthRows * 4;
+                y = 17;
                 w = 6;
                 h = 8;
               };
@@ -244,7 +275,7 @@
               title = "VPN peers up";
               gridPos = {
                 x = 0;
-                y = 17 + healthRows * 4;
+                y = 25;
                 w = 6;
                 h = 8;
               };
@@ -267,7 +298,7 @@
               title = "VPN traffic";
               gridPos = {
                 x = 6;
-                y = 17 + healthRows * 4;
+                y = 25;
                 w = 18;
                 h = 8;
               };
