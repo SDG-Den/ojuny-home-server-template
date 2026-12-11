@@ -25,7 +25,7 @@
         # @option widget = "text"; label = "Clients"; group = "NFS"; advanced = true; description = "Networks allowed to mount the shares. Empty allows any client.";
         ojuny.shares.nfs.clients = "";
 
-        # @option widget = "table-list"; label = "Shares"; columns = [ "path" "group" "readOnly" ]; columnTypes = [ "str" "str" "bool" ]; addLabel = "Add share"; group = "NFS"; description = "A share is a folder plus the group that may access it. The group is created automatically; add it to users on the Users page to grant access.";
+        # @option widget = "table-list"; label = "Shares"; columns = [ "path" "group" "readOnly" ]; columnTypes = [ "str" "str" "bool" ]; firstValueEditable = true; addLabel = "Add share"; group = "NFS"; description = "A share is a folder plus the group that may access it. The group is created automatically; add it to users on the Users page to grant access.";
         ojuny.shares.nfs.shares = [ ];
       };
     };

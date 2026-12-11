@@ -92,11 +92,16 @@
           services.nfs.server = {
             enable = true;
             exports = nfsExports;
+            # Fixed ports so the firewall can allow NFSv3 clients (macOS,
+            # many file managers); NFSv4 only needs 2049.
+            mountdPort = 4000;
+            statdPort = 4001;
+            lockdPort = 4002;
           };
 
           networking.firewall = lib.mkIf cfg.openFirewall {
-            allowedTCPPorts = [ 2049 ];
-            allowedUDPPorts = [ 2049 ];
+            allowedTCPPorts = [ 111 2049 4000 4001 4002 ];
+            allowedUDPPorts = [ 111 2049 4000 4001 4002 ];
           };
         })
       ];
