@@ -31,6 +31,7 @@
       self.modules.nixos.system-backup-schedule
       self.modules.nixos.system-backup-retention
       self.modules.nixos.system-docker
+      self.modules.nixos.system-cve
       self.modules.nixos.system-monitoring
       self.modules.nixos.system-pihole
       self.modules.nixos.system-nextcloud
