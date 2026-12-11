@@ -101,6 +101,7 @@
         olcAttributeTypes: ( 2.25.220216917635951013243718639017874093726 NAME 'ojunyMemberOf' DESC 'Groups an entry belongs to' EQUALITY distinguishedNameMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 )
       '';
 
+
       ldif = ''
         dn: ${cfg.baseDn}
         objectClass: dcObject

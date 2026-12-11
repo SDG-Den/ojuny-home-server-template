@@ -3,7 +3,7 @@
   displayname = "Shares";
   icon = "folder-network-symbolic";
   order = 20;
-  description = "NFS and SMB exports";
+  description = "NFS exports";
   category = "04-Storage";
 */
 
@@ -11,7 +11,7 @@
 
 {
   flake.modules.nixos.system-shares =
-    { config, ... }:
+    { ... }:
     {
       imports = [ self.modules.nixos.system-shares-backend ];
 
@@ -22,17 +22,11 @@
         # @option widget = "switch"; label = "Open firewall"; group = "NFS";
         ojuny.shares.nfs.openFirewall = true;
 
-        # @option widget = "table-list"; label = "NFS exports"; columns = [ "path" "clients" "options" ]; columnTypes = [ "str" "str" "str" ]; addLabel = "Add export"; group = "NFS"; description = "Clients and options are space-separated.";
-        ojuny.shares.nfs.exports = [ ];
+        # @option widget = "text"; label = "Clients"; group = "NFS"; advanced = true; description = "Networks allowed to mount the shares. Empty allows any client.";
+        ojuny.shares.nfs.clients = "";
 
-        # @option widget = "switch"; label = "Enable SMB"; group = "SMB"; description = "SMB users still need a Samba password set with smbpasswd -a.";
-        ojuny.shares.smb.enable = false;
-
-        # @option widget = "switch"; label = "Open firewall"; group = "SMB";
-        ojuny.shares.smb.openFirewall = true;
-
-        # @option widget = "table-list"; label = "SMB shares"; columns = [ "name" "path" "users" "readOnly" ]; columnTypes = [ "str" "str" "str" "bool" ]; addLabel = "Add share"; group = "SMB"; description = "Users are space-separated. Set a Samba password with smbpasswd -a <user> once.";
-        ojuny.shares.smb.shares = [ ];
+        # @option widget = "table-list"; label = "Shares"; columns = [ "path" "group" "readOnly" ]; columnTypes = [ "str" "str" "bool" ]; addLabel = "Add share"; group = "NFS"; description = "A share is a folder plus the group that may access it. The group is created automatically; add it to users on the Users page to grant access.";
+        ojuny.shares.nfs.shares = [ ];
       };
     };
 }
