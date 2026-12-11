@@ -169,10 +169,16 @@
             share: "d ${share.path} ${if share.readOnly then "2750" else "2775"} root ${share.group} -"
           ) sftp.shares;
 
-          # Share members get an SFTP-only, chrooted session; wheel members
-          # keep their shell so administration stays possible.
+          # PAM's pam_unix is only generated when the global setting is true
+          # (nixpkgs ties security.pam.services.sshd.unixAuth to it), so the
+          # global value must be enabled and the Match block below narrows
+          # where password login is offered.
+          services.openssh.settings.PasswordAuthentication = lib.mkForce true;
+
+          # Share members get an SFTP-only, chrooted session from trusted
+          # networks; wheel members keep their shell.
           services.openssh.extraConfig = lib.mkIf (sftpGroups != [ ]) ''
-            Match Group ${lib.concatStringsSep "," sftpGroups},!wheel
+            Match Group ${lib.concatStringsSep "," sftpGroups},!wheel Address 192.168.0.0/16,10.44.0.0/24,127.0.0.0/8,::1/128
               ChrootDirectory ${sftp.root}
               ForceCommand internal-sftp -d /
               PasswordAuthentication yes
@@ -180,6 +186,9 @@
               AllowTcpForwarding no
               X11Forwarding no
               PermitTunnel no
+
+            Match Address *,!192.168.0.0/16,!10.44.0.0/24,!127.0.0.0/8,!::1/128
+              PasswordAuthentication no
           '';
         })
       ];
