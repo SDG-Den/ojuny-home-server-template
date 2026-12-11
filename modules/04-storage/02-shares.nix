@@ -3,7 +3,7 @@
   displayname = "Shares";
   icon = "folder-network-symbolic";
   order = 20;
-  description = "NFS exports";
+  description = "NFS exports and SFTP access";
   category = "04-Storage";
 */
 
@@ -25,8 +25,17 @@
         # @option widget = "text"; label = "Clients"; group = "NFS"; advanced = true; description = "Networks allowed to mount the shares. Empty allows any client.";
         ojuny.shares.nfs.clients = "";
 
-        # @option widget = "table-list"; label = "Shares"; columns = [ "path" "group" "readOnly" ]; columnTypes = [ "str" "str" "bool" ]; addLabel = "Add share"; group = "NFS"; description = "A share is a folder plus the group that may access it. The group is created automatically; add it to users on the Users page to grant access.";
+        # @option widget = "table-list"; label = "NFS shares"; columns = [ "path" "group" "readOnly" ]; columnTypes = [ "str" "str" "bool" ]; firstValueEditable = true; addLabel = "Add share"; group = "NFS"; description = "A share is a folder plus the group that may access it. The group is created automatically; add it to users on the Users page to grant access.";
         ojuny.shares.nfs.shares = [ ];
+
+        # @option widget = "switch"; label = "Enable SFTP"; group = "SFTP"; description = "Members of a share group may log in over SFTP with their normal account.";
+        ojuny.shares.sftp.enable = false;
+
+        # @option widget = "text"; label = "Chroot directory"; group = "SFTP"; advanced = true; description = "All SFTP shares must live below this directory. It must be owned by root.";
+        ojuny.shares.sftp.root = "/srv/share";
+
+        # @option widget = "table-list"; label = "SFTP shares"; columns = [ "path" "group" "readOnly" ]; columnTypes = [ "str" "str" "bool" ]; firstValueEditable = true; addLabel = "Add share"; group = "SFTP"; description = "A share is a folder plus the group that may access it. Members log in over SFTP and are confined to the chroot directory.";
+        ojuny.shares.sftp.shares = [ ];
       };
     };
 }
