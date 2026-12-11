@@ -130,6 +130,19 @@ def arr_base(port):
     return "http://{}:{}".format(BASE_LOCAL, port)
 
 
+def first_profile_id(base, key, kind):
+    # Lidarr requires a default quality and metadata profile for a root folder.
+    # The profiles are seeded during startup, so retry briefly after the ping.
+    for _ in range(10):
+        status, data = http(
+            "{}/api/v1/{}".format(base, kind), headers={"X-Api-Key": key}
+        )
+        if status == 200 and isinstance(data, list) and data:
+            return data[0].get("id") or 0
+        time.sleep(2)
+    return 0
+
+
 def add_root(base, key, path, api="v3"):
     root_url = "{}/api/{}/rootfolder".format(base, api)
     status, data = http(root_url, headers={"X-Api-Key": key})
@@ -137,11 +150,30 @@ def add_root(base, key, path, api="v3"):
         if any(item.get("path") == path for item in data):
             log("root folder already present on {}: {}".format(base, path))
             return
+    payload = {"path": path}
+    if api == "v1":
+        # Lidarr validates that the folder has a name and valid defaults.
+        quality = first_profile_id(base, key, "qualityprofile")
+        metadata = first_profile_id(base, key, "metadataprofile")
+        if quality <= 0 or metadata <= 0:
+            log(
+                "warning: Lidarr profiles unavailable; root folder not added on {}".format(
+                    base
+                )
+            )
+            return
+        payload.update(
+            {
+                "name": os.path.basename(path.rstrip("/")) or "Music",
+                "defaultQualityProfileId": quality,
+                "defaultMetadataProfileId": metadata,
+            }
+        )
     status, body = http(
         root_url,
         method="POST",
         headers={"X-Api-Key": key},
-        data={"path": path},
+        data=payload,
     )
     if status in (200, 201, 202):
         log("root folder added on {}: {}".format(base, path))
@@ -158,8 +190,18 @@ def quality_profile(base, key):
     return {}
 
 
-def add_download_client(base, key, qbt_password, category):
-    status, schema = http(base + "/api/v3/downloadclient/schema", headers={"X-Api-Key": key})
+def add_download_client(
+    base, key, qbt_password, category, api="v3", category_field="category"
+):
+    client_url = "{}/api/{}/downloadclient".format(base, api)
+    status, existing = http(client_url, headers={"X-Api-Key": key})
+    if status == 200 and isinstance(existing, list):
+        if any(item.get("implementation") == "QBittorrent" for item in existing):
+            log("download client already present on {}".format(base))
+            return
+    status, schema = http(
+        client_url + "/schema", headers={"X-Api-Key": key}
+    )
     if status != 200 or not isinstance(schema, list):
         log("warning: download client schema unavailable on {}: {}".format(base, status))
         return
@@ -173,7 +215,7 @@ def add_download_client(base, key, qbt_password, category):
         "useSsl": False,
         "username": "admin",
         "password": qbt_password,
-        "category": category,
+        category_field: category,
     }
     for field in template.get("fields", []):
         if field.get("name") in values:
@@ -182,7 +224,7 @@ def add_download_client(base, key, qbt_password, category):
     template["name"] = "qBittorrent"
     template["priority"] = 1
     status, body = http(
-        base + "/api/v3/downloadclient",
+        client_url,
         method="POST",
         headers={"X-Api-Key": key},
         data=template,
@@ -938,28 +980,32 @@ def main():
 
     apps = []
     if RADARR_ENABLED:
-        apps.append((RADARR_PORT, RADARR_DATA, os.path.join(MEDIA_ROOT, "movies")))
+        apps.append((RADARR_PORT, RADARR_DATA, os.path.join(MEDIA_ROOT, "movies"), "v3"))
     if SONARR_ENABLED:
-        apps.append((SONARR_PORT, SONARR_DATA, os.path.join(MEDIA_ROOT, "tv")))
+        apps.append((SONARR_PORT, SONARR_DATA, os.path.join(MEDIA_ROOT, "tv"), "v3"))
     if LIDARR_ENABLED:
-        apps.append((LIDARR_PORT, LIDARR_DATA, os.path.join(MEDIA_ROOT, "music")))
+        apps.append((LIDARR_PORT, LIDARR_DATA, os.path.join(MEDIA_ROOT, "music"), "v1"))
 
-    for port, data_dir, path in apps:
+    for port, data_dir, path, api in apps:
         key = api_key(data_dir)
         if key:
-            add_root(arr_base(port), key, path, "v1" if port == LIDARR_PORT else "v3")
+            add_root(arr_base(port), key, path, api)
 
     if QBIT_ENABLED:
-        for port, data_dir, category in (
-            (RADARR_PORT, RADARR_DATA, "radarr"),
-            (SONARR_PORT, SONARR_DATA, "sonarr"),
-            (LIDARR_PORT, LIDARR_DATA, "lidarr"),
-        ):
+        # Each app names its qBittorrent category field differently.
+        clients = (
+            (RADARR_PORT, RADARR_DATA, "radarr", "v3", "movieCategory"),
+            (SONARR_PORT, SONARR_DATA, "sonarr", "v3", "tvCategory"),
+            (LIDARR_PORT, LIDARR_DATA, "lidarr", "v1", "musicCategory"),
+        )
+        for port, data_dir, category, api, category_field in clients:
             if not any(port == app[0] for app in apps):
                 continue
             key = api_key(data_dir)
             if key:
-                add_download_client(arr_base(port), key, qbt_password, category)
+                add_download_client(
+                    arr_base(port), key, qbt_password, category, api, category_field
+                )
 
     if PROWLARR_ENABLED:
         prowlarr_key = api_key(PROWLARR_DATA)
