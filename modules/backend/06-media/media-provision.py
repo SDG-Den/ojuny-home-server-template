@@ -235,6 +235,58 @@ def add_download_client(
         log("warning: download client on {} failed: {} {}".format(base, status, body))
 
 
+def rename_lidarr_artists(base, key):
+    status, artists = http(base + "/api/v1/artist", headers={"X-Api-Key": key})
+    ids = (
+        [item.get("id") for item in artists if isinstance(item, dict) and item.get("id")]
+        if status == 200 and isinstance(artists, list)
+        else []
+    )
+    if not ids:
+        return
+    status, body = http(
+        base + "/api/v1/command",
+        method="POST",
+        headers={"X-Api-Key": key},
+        data={"name": "RenameArtist", "artistIds": ids},
+    )
+    if status in (200, 201, 202):
+        log("Lidarr renaming tracks for {} artist(s)".format(len(ids)))
+    else:
+        log("warning: Lidarr rename command failed: {} {}".format(status, body))
+
+
+def configure_lidarr_naming(base, key):
+    # Jellyfin treats a folder as one album, so every release needs its own
+    # album folder. Lidarr only creates those folders when track renaming is
+    # enabled; its default format already includes the album folder.
+    url = base + "/api/v1/config/naming"
+    status, config = http(url, headers={"X-Api-Key": key})
+    if status != 200 or not isinstance(config, dict):
+        log("warning: Lidarr naming config unavailable: {}".format(status))
+        return
+    wanted = {
+        "renameTracks": True,
+        "standardTrackFormat": "{Album Title} ({Release Year})/{Artist Name} - {Album Title} - {track:00} - {Track Title}",
+        "multiDiscTrackFormat": "{Album Title} ({Release Year})/{Medium Format} {medium:00}/{Artist Name} - {Album Title} - {track:00} - {Track Title}",
+        "artistFolderFormat": "{Artist Name}",
+    }
+    if all(config.get(field) == value for field, value in wanted.items()):
+        return
+    config.update(wanted)
+    status, body = http(
+        "{}/{}".format(url, config.get("id") or 1),
+        method="PUT",
+        headers={"X-Api-Key": key},
+        data=config,
+    )
+    if status not in (200, 202):
+        log("warning: Lidarr naming config update failed: {} {}".format(status, body))
+        return
+    log("Lidarr track renaming enabled")
+    rename_lidarr_artists(base, key)
+
+
 def configure_qbittorrent():
     # Download into the shared media tree so the *arr apps, which run as the
     # same media group, can import and clean up completed torrents. The
@@ -1006,6 +1058,11 @@ def main():
                 add_download_client(
                     arr_base(port), key, qbt_password, category, api, category_field
                 )
+
+    if LIDARR_ENABLED:
+        key = api_key(LIDARR_DATA)
+        if key:
+            configure_lidarr_naming(arr_base(LIDARR_PORT), key)
 
     if PROWLARR_ENABLED:
         prowlarr_key = api_key(PROWLARR_DATA)
