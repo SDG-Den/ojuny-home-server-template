@@ -511,6 +511,26 @@
         "type": "github"
       }
     },
+    "nix-cve": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797028528,
+        "narHash": "sha256-D5eTSvkeANWhFzdQWtPNtcyWAOTUXANY+It1vWAze6g=",
+        "owner": "ojuny-project",
+        "repo": "nix-cve",
+        "rev": "4800c04801a4fbc0f2bffb6e07c2b05e501f6353",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ojuny-project",
+        "repo": "nix-cve",
+        "type": "github"
+      }
+    },
     "nix-cache-discovery": {
       "inputs": {
         "bundlers": "bundlers",
@@ -805,6 +825,7 @@
         "import-tree": "import-tree",
         "nix-cache-discovery": "nix-cache-discovery",
         "nix-connect": "nix-connect",
+        "nix-cve": "nix-cve",
         "nix-web-gui": "nix-web-gui",
         "nixpkgs": "nixpkgs_3",
         "ojuny-cli": "ojuny-cli",
