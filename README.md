@@ -62,6 +62,17 @@ nix run .#setup
 nix run .#check
 ```
 
+`nix run .#setup` is the interactive fork path. After the fork URL it lists the
+fork's branches and prompts `Branch of your fork [repository default]: `.
+Choose a listed branch, type another branch name, or leave it empty for the
+repository default. Set the branch up front with `--branch <name>`, its short
+form `-b <name>`, or `OJUNY_BRANCH=<name>`:
+
+```console
+nix run .#setup -- --branch <name>
+OJUNY_BRANCH=<name> nix run .#setup
+```
+
 The ISO and `nix-connect` routes may call `prepare-repo`,
 `regenerate-hardware` and the optional `ojuny-bootorder` helper. Provisioning,
 `nixos-anywhere`, disk layout and first-boot install are not part of this
