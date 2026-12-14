@@ -2,6 +2,24 @@
 set -euo pipefail
 
 default_clone_dir="${OJUNY_CLONE_DIR:-$HOME/repos/nix-flake}"
+branch="${OJUNY_BRANCH:-}"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+  --branch | -b)
+    if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+      echo "setup: --branch needs a value" >&2
+      exit 2
+    fi
+    branch="$2"
+    shift 2
+    ;;
+  *)
+    echo "setup: unknown argument: $1" >&2
+    exit 2
+    ;;
+  esac
+done
 
 printf '\033[2J\033[H'
 cat <<'EOF'
@@ -16,6 +34,27 @@ read -rp "Git URL of your fork: " fork_url
   exit 1
 }
 
+list_branches() {
+  git ls-remote --heads -- "$fork_url" 2>/dev/null | sed 's#.*refs/heads/##' | sort -u || true
+}
+
+if [ -z "$branch" ]; then
+  branches="$(list_branches)"
+  if [ -n "$branches" ]; then
+    echo "Branches in your fork:"
+    while IFS= read -r listed_branch; do
+      printf '  %s\n' "$listed_branch"
+    done <<<"$branches"
+  fi
+  read -rp "Branch of your fork [repository default]: " branch_answer
+  branch="${branch_answer:-}"
+fi
+
+if [ -n "$branch" ] && ! git check-ref-format --branch "$branch" >/dev/null 2>&1; then
+  echo "setup: invalid branch: $branch" >&2
+  exit 2
+fi
+
 read -rp "Location to clone into [$default_clone_dir]: " answer
 clone_dir="${answer:-$default_clone_dir}"
 if [ -e "$clone_dir" ]; then
@@ -24,7 +63,11 @@ if [ -e "$clone_dir" ]; then
 fi
 
 mkdir -p "$(dirname "$clone_dir")"
-git clone "$fork_url" "$clone_dir"
+if [ -n "$branch" ]; then
+  git clone --branch "$branch" "$fork_url" "$clone_dir"
+else
+  git clone "$fork_url" "$clone_dir"
+fi
 export OJUNY_ROOT="$clone_dir"
 export OJUNY_CLONE_PATH="$clone_dir"
 cd "$clone_dir"
