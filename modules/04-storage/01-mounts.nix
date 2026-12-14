@@ -22,7 +22,16 @@
 
       config = {
         # @option widget = "mounts"; label = "Data disks"; group = "Mounts"; description = "Internal data disks and partitions. The generated Nix uses UUIDs. Core filesystems stay in the generated hardware module.";
-        fileSystems = { };
+        fileSystems = {
+          "/srv/share/media" = {
+            device = "/var/lib/ojuny/media";
+            fsType = "ext4";
+            options = [
+              "bind"
+              "nofail"
+            ];
+          };
+        };
 
         # @option widget = "switch"; label = "Periodic TRIM"; group = "Maintenance";
         ojuny.mounts.fstrim = true;

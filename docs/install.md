@@ -56,6 +56,24 @@ Interactive convenience path for a fork. It clones the fork, generates the
 hardware and user modules, wires the host, and prints the rebuild command.
 Provisioning a blank machine is not part of this app.
 
+After the fork URL, `setup` lists the branches in that fork and prompts:
+
+```console
+Branch of your fork [repository default]:
+```
+
+Pick a listed branch or type any branch name. An empty answer keeps the
+repository default branch. The branch can also be set without prompting:
+
+```console
+nix run .#setup -- --branch <name>
+nix run .#setup -- -b <name>
+OJUNY_BRANCH=<name> nix run .#setup
+```
+
+An unknown argument prints `setup: unknown argument` and exits 2. An invalid
+branch name prints `setup: invalid branch: <name>` and exits 2.
+
 ### `check`
 
 Runs the template validator:

@@ -17,7 +17,7 @@
 
       config = {
         # @option widget = "switch"; label = "Enable CVE scanner"; group = "Scanner"; description = "Run the vulnerability scanner and its web panel.";
-        ojuny.cve.enable = false;
+        ojuny.cve.enable = true;
 
         # @option widget = "text"; label = "Subdomain"; group = "Panel"; visibleWhen.path = "ojuny.cve.enable"; visibleWhen.equals = true; description = "Subdomain label. The internal FQDN is <subdomain>.<server-hostname>.<top-level-domain>.";
         ojuny.cve.hostName = "cve";

@@ -41,6 +41,11 @@
             "group" = "fileshare";
             "readOnly" = false;
           }
+          {
+            "path" = "/srv/share/media";
+            "group" = "media";
+            "readOnly" = false;
+          }
         ];
       };
     };
