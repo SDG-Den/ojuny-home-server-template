@@ -9,13 +9,20 @@
 
       activeJobsets = lib.filter (jobset: jobset.name != "" && jobset.flake != "") cfg.jobsets;
 
+      flakeWithBranch =
+        jobset:
+        if jobset.branch == "" then
+          jobset.flake
+        else
+          "${jobset.flake}${if lib.hasInfix "?" jobset.flake then "&" else "?"}ref=${jobset.branch}";
+
       jobsets = lib.listToAttrs (
         map (
           jobset:
           lib.nameValuePair jobset.name {
             enabled = if jobset.enabled then 1 else 0;
             type = 1;
-            flake = jobset.flake;
+            flake = flakeWithBranch jobset;
             description = "Ojuny Home Server CI for ${jobset.name}";
             checkinterval = jobset.checkinterval;
             schedulingshares = jobset.schedulingshares;
@@ -117,6 +124,12 @@
                   description = "Flake reference or Git URL.";
                 };
 
+                branch = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Optional branch or ref. Empty uses the flake default.";
+                };
+
                 checkinterval = lib.mkOption {
                   type = lib.types.int;
                   default = 300;
@@ -147,13 +160,14 @@
             {
               name = "ojuny-template";
               flake = "github:ojuny-project/ojuny-template";
+              branch = "";
               checkinterval = 300;
               enabled = true;
               schedulingshares = 100;
               keepnr = 3;
             }
           ];
-          description = "Hydra jobsets. Replace the default flake to test a fork.";
+          description = "Hydra jobsets. Replace the default flake to test a fork. Set branch for a multi-branch fork; empty uses the flake default.";
         };
       };
 
