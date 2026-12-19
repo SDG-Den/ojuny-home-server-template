@@ -46,11 +46,12 @@
         # @option widget = "switch"; label = "Use substitutes"; group = "Queue";
         ojuny.build.hydra.useSubstitutes = true;
 
-        # @option widget = "table-list"; label = "Jobsets"; columns = [ "name" "flake" "checkinterval" "enabled" ]; columnTypes = [ "str" "str" "int" "bool" ]; addLabel = "Add jobset"; firstValueEditable = true; group = "Jobsets"; description = "Default builds ojuny-template. Replace the flake to test a fork. The name is the jobset identifier.";
+        # @option widget = "table-list"; label = "Jobsets"; columns = [ "name" "flake" "branch" "checkinterval" "enabled" ]; columnTypes = [ "str" "str" "str" "int" "bool" ]; addLabel = "Add jobset"; firstValueEditable = true; group = "Jobsets"; description = "Default builds ojuny-template. Replace the flake to test a fork. Branch is optional and uses the flake default when empty. The name is the jobset identifier.";
         ojuny.build.hydra.jobsets = [
           {
             "name" = "ojuny-template";
             "flake" = "github:ojuny-project/ojuny-template";
+            branch = "";
             "checkinterval" = 300;
             "enabled" = true;
             "keepnr" = 3;

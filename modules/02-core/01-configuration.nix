@@ -45,6 +45,18 @@
           "nix-command"
           "flakes"
         ];
+        nix.settings.substituters = [
+          "https://cache.nixos.org/"
+          "https://nix-cache.duxlabs.dev"
+        ];
+        nix.settings.trusted-substituters = [
+          "https://cache.nixos.org/"
+          "https://nix-cache.duxlabs.dev"
+        ];
+        nix.settings.trusted-public-keys = [
+          "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+          "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
+        ];
 
         services.qemuGuest.enable = true;
       };
