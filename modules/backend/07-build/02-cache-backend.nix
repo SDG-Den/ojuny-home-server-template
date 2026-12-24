@@ -28,6 +28,12 @@
           description = "Open the cache port to the LAN.";
         };
 
+        receiveOnly = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Advertise no-cache so other devices do not use this host as a cache, while this host still uses other caches.";
+        };
+
         nixServePort = lib.mkOption {
           type = lib.types.port;
           default = 5000;
@@ -60,6 +66,7 @@
         enable = true;
         port = cfg.port;
         openFirewall = cfg.openFirewall;
+        receive-only = cfg.receiveOnly;
         exclusive = true;
         priority = 30;
         fallbackSubstituters = [
