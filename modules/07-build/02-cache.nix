@@ -28,6 +28,9 @@
         # @option widget = "switch"; label = "Open firewall"; group = "Cache";
         ojuny.build.cache.openFirewall = true;
 
+        # @option widget = "switch"; label = "Receive only"; group = "Cache"; description = "Advertise no-cache so other devices do not use this host as a cache, while this host still uses other caches.";
+        ojuny.build.cache.receiveOnly = false;
+
         # @option widget = "spin"; label = "nix-serve port"; group = "Cache"; min = 1; max = 65535; advanced = true;
         ojuny.build.cache.nixServePort = 5000;
 
