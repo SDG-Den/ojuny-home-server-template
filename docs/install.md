@@ -31,6 +31,7 @@ The flake exposes:
 ```console
 nix run .#prepare-repo -- --root <path> ...
 nix run .#regenerate-hardware -- --root <path> ...
+nix run .#seed-home -- --home <home> --flake-path <path> --username <name> --hostname <name> --shell <shell>
 nix run .#setup
 nix run .#check
 ```
@@ -50,11 +51,20 @@ Writes the generated `system-hardware` and `system-bootloader` modules and the
 facter report. It accepts `--root`, `--target-root`, `--firmware`,
 `--boot-device` and `--extra-boot-config`.
 
+### `seed-home`
+
+Optional template-owned pre-seed app used by installers and `setup`. It
+requires `--home`, `--flake-path`, `--username`, `--hostname` and `--shell`,
+creates the parent directories and writes
+`<home>/.config/nix-settings-gui/config.json` cleanly with only `flake_path`
+and `rebuild_command = "sudo ojuny rebuild"`. It does not write desktop terminal
+or reload fields and does not chown the directories.
+
 ### `setup`
 
 Interactive convenience path for a fork. It clones the fork, generates the
-hardware and user modules, wires the host, and prints the rebuild command.
-Provisioning a blank machine is not part of this app.
+hardware and user modules, wires the host, runs `seed-home`, and prints the
+rebuild command. Provisioning a blank machine is not part of this app.
 
 After the fork URL, `setup` lists the branches in that fork and prompts:
 
