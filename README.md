@@ -58,9 +58,15 @@ The template exposes the regular Ojuny preparation apps:
 ```console
 nix run .#prepare-repo -- --root <path> ...
 nix run .#regenerate-hardware -- --root <path> ...
+nix run .#seed-home -- --home <home> --flake-path <path> --username <name> --hostname <name> --shell <shell>
 nix run .#setup
 nix run .#check
 ```
+
+The template-owned `seed-home` app writes only the server fields (`flake_path`
+and `rebuild_command`) to `<home>/.config/nix-settings-gui/config.json`. It
+creates parent directories without changing ownership and writes no desktop
+terminal, reload or DMS fields. `setup` runs it after user and host generation.
 
 `nix run .#setup` is the interactive fork path. After the fork URL it lists the
 fork's branches and prompts `Branch of your fork [repository default]: `.

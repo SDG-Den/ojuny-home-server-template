@@ -68,6 +68,7 @@ if [ -n "$branch" ]; then
 else
   git clone "$fork_url" "$clone_dir"
 fi
+clone_dir="$(cd "$clone_dir" && pwd)"
 export OJUNY_ROOT="$clone_dir"
 export OJUNY_CLONE_PATH="$clone_dir"
 cd "$clone_dir"
@@ -97,6 +98,24 @@ read -rp "Hostname [$(uname -n)]: " hostname
 hostname="${hostname:-$(uname -n)}"
 echo "==> create-new-system"
 create-new-system --force --state-version="$state_version" --hostname="$hostname"
+
+users_file="$(python3 "$clone_dir/scripts/flake_structure.py" --root "$clone_dir" --non-interactive path --module users --fallback modules/00-user.nix 2>/dev/null || true)"
+username=""
+login_shell=""
+if [ -n "$users_file" ] && [ -f "$users_file" ]; then
+  username="$(sed -n 's/.*ojuny\.primaryUser = "\([^"]*\)".*/\1/p' "$users_file" | head -n1 || true)"
+  login_shell="$(sed -n 's/.*shell = pkgs\.\([A-Za-z0-9_-]*\);.*/\1/p' "$users_file" | head -n1 || true)"
+fi
+username="${username:-${USER:-$(id -un)}}"
+login_shell="${login_shell:-${SHELL:-bash}}"
+login_shell="${login_shell##*/}"
+echo "==> seed-home"
+nix run "$clone_dir#seed-home" -- \
+  --home "$HOME" \
+  --flake-path "$clone_dir" \
+  --username "$username" \
+  --hostname "$hostname" \
+  --shell "$login_shell"
 
 git add -A
 host="$hostname"
