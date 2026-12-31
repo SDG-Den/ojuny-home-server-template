@@ -65,7 +65,7 @@
         ojuny.nixconnect.server.web.enable = true;
 
         # @option widget = "spin"; label = "Web UI port"; group = "Server web"; min = 1; max = 65535; description = "Loopback HTTP port for the nix-connect server web UI.";
-        ojuny.nixconnect.server.web.port = 8789;
+        ojuny.nixconnect.server.web.port = 8790;
 
         # @option widget = "text"; label = "Web UI subdomain"; group = "Server web"; description = "Subdomain label for the internal nix-connect server web UI FQDN.";
         ojuny.nixconnect.server.web.hostName = "nixconnect";

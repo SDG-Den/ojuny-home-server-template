@@ -15,7 +15,7 @@ stays inactive until a normal account has a usable password.
 | PostgreSQL | on | local socket | Shared database instance |
 | MariaDB | on | local socket | Shared database instance |
 | `nix-connect` | on | 5060/5061 | Device management, pairing and SSH access |
-| `nix-connect` server mode | off | 51821/UDP + 8789 proxy | Private management VPN, server directory and reduced PAM web UI |
+| `nix-connect` server mode | off | 51821/UDP + 8790 proxy | Private management VPN, server directory and reduced PAM web UI |
 | OpenLDAP | always on | 3893 | Loopback directory generated from the Users page; `{CRYPT}` hashes shared with PAM; page hidden |
 
 ## Network
