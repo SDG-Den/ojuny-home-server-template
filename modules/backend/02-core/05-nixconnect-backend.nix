@@ -98,7 +98,7 @@
           output = lib.mkOption {
             type = lib.types.str;
             default = "";
-            description = "Sunshine output name. Empty uses Sunshine's automatic selection.";
+            description = "Optional Sunshine output name. Empty selects the only connected output automatically and opens wlr-chooser when multiple outputs are connected.";
           };
         };
 

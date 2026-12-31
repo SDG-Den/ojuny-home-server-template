@@ -58,7 +58,7 @@
         # @option widget = "dropdown"; label = "Remote capture"; group = "Nix-connect"; advanced = true; choices = [ "kms" "auto" "wlr" "portal" ]; visibleWhen.path = "ojuny.nixconnect.remote.enable"; visibleWhen.equals = true; description = "Sunshine capture backend. KMS captures any active display or TTY.";
         ojuny.nixconnect.remote.capture = "kms";
 
-        # @option widget = "text"; label = "Remote display output"; group = "Nix-connect"; advanced = true; visibleWhen.path = "ojuny.nixconnect.remote.enable"; visibleWhen.equals = true; description = "Sunshine output name. Empty uses Sunshine's automatic selection.";
+        # @option widget = "text"; label = "Remote display output"; group = "Nix-connect"; advanced = true; visibleWhen.path = "ojuny.nixconnect.remote.enable"; visibleWhen.equals = true; description = "Optional Sunshine output name. Empty selects the only connected output automatically and opens wlr-chooser when multiple outputs are connected.";
         ojuny.nixconnect.remote.output = "";
 
         services.nix-connect = {
