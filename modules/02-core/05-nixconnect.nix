@@ -44,7 +44,7 @@
         ojuny.nixconnect.discovery.interval = 60;
 
         # @option widget = "switch"; label = "Enable server mode"; group = "Server"; description = "Host the nix-connect private management VPN and server directory. Devices on the server LAN that accept the selected management key join automatically.";
-        ojuny.nixconnect.server.enable = false;
+        ojuny.nixconnect.server.enable = true;
 
         # @option widget = "spin"; label = "Server VPN port"; group = "Server"; min = 1; max = 65535; description = "WireGuard UDP port for the nix-connect server VPN. Defaults to 51821 so it does not collide with the WireGuard page default 51820.";
         ojuny.nixconnect.server.vpnPort = 51821;
