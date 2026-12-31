@@ -64,6 +64,44 @@
           };
         };
 
+        remote = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Enable remote in and screen casting with Sunshine and Moonlight.";
+          };
+
+          clipboard = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Sync UTF-8 text for remote-in sessions.";
+          };
+
+          autoAcceptCast = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Start incoming Moonlight casts without a local approval prompt.";
+          };
+
+          idleTimeout = lib.mkOption {
+            type = lib.types.int;
+            default = 120;
+            description = "Seconds without a connected client before a Sunshine session stops.";
+          };
+
+          capture = lib.mkOption {
+            type = lib.types.enum [ "kms" "auto" "wlr" "portal" ];
+            default = "kms";
+            description = "Sunshine capture backend.";
+          };
+
+          output = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = "Sunshine output name. Empty uses Sunshine's automatic selection.";
+          };
+        };
+
         server = {
           enable = lib.mkOption {
             type = lib.types.bool;
