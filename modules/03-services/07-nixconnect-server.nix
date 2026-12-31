@@ -23,7 +23,7 @@
         ojuny.nixconnect.server.vpnPort = 51821;
 
         # @option widget = "text"; label = "Public endpoint"; group = "Server"; description = "Public hostname or IP clients connect to. Empty uses the WireGuard page external endpoint, then the server address.";
-        ojuny.nixconnect.server.publicHost = "";
+        ojuny.nixconnect.server.publicHost = "45.142.146.204";
 
         # @option widget = "text"; label = "Overlay CIDR"; group = "Server"; advanced = true; description = "Private IPv4 subnet for the nix-connect server VPN. Must not overlap the LAN or the WireGuard page network.";
         ojuny.nixconnect.server.cidr = "10.250.0.0/24";
