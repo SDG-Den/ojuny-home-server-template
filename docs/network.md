@@ -90,7 +90,7 @@ interface, default `nixconnect0`, and its own UDP port, default `51821`, kept
 separate from the WireGuard page default `51820`. The overlay defaults to
 `10.250.0.0/24`. The reduced server web UI is served behind Caddy at
 `nixconnect.<server-hostname>.<top-level-domain>` with local PAM login on
-loopback port `8789`.
+loopback port `8790`.
 
 Remote access requires forwarding the configured nix-connect server UDP port
 unless the server is reachable directly.
@@ -141,4 +141,4 @@ Service ports are derived from `ojuny.services`:
 | 9980 | Collabora Online |
 | 51820/UDP | WireGuard |
 | 51821/UDP | nix-connect server VPN |
-| 8789 | nix-connect server web UI (proxied through Caddy) |
+| 8790 | nix-connect server web UI (proxied through Caddy) |

@@ -110,8 +110,8 @@
 
             port = lib.mkOption {
               type = lib.types.port;
-              default = 8789;
-              description = "Loopback HTTP port for the nix-connect server web UI.";
+              default = 8790;
+              description = "Loopback HTTP port for the nix-connect server web UI. Avoids the CVE panel port 8789 and wg-portal statistics port 8788.";
             };
 
             hostName = lib.mkOption {
