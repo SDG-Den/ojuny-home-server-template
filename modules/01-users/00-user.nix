@@ -54,6 +54,13 @@
           ];
           hashedPassword = "$6$/ivYp7g9bnIVuwB5$MNZ5c2/.6i0IX1RiNcRnTF9EidvBL8kBu61rtXaeGMkrqycB3pqdNyGe3o2zKH//VWcz79hqrpAAoOfl4qm2j1";
         };
+
+        olaf = {
+          description = "olaf";
+          isNormalUser = true;
+          extraGroups = [ "networkmanager" ];
+          hashedPassword = "$6$QakdwmkxqoOJVBD1$xm3U1USVVbrF1hlCUgucR/Hi3zgfP4KiBhJv0fJPyytzbqoy3Ufct/S1hJbZ5zLv30DQuQqX3QGd6YeEBux6n/";
+        };
       };
       ojuny.primaryUser = "administrator";
 

@@ -51,7 +51,7 @@
           {
             "name" = "ojuny-template";
             "flake" = "github:ojuny-project/ojuny-template";
-            branch = "";
+            "branch" = "main";
             "checkinterval" = 300;
             "enabled" = true;
             "keepnr" = 3;
@@ -60,6 +60,14 @@
           {
             "name" = "my-template";
             "flake" = "github:SDG-Den/ojuny-test-x570";
+            "branch" = "main";
+            "checkinterval" = 300;
+            "enabled" = true;
+          }
+          {
+            "name" = "noodle";
+            "flake" = "github:NoodleOf1KStrands/nooligy";
+            "branch" = "PC";
             "checkinterval" = 300;
             "enabled" = true;
           }
