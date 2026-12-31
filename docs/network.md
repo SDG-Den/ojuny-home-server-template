@@ -83,6 +83,18 @@ flake with restrictive permissions.
 Remote access requires a forwarded UDP port on the router unless an overlay
 network is used.
 
+### nix-connect server VPN
+
+The Nix-connect page has an optional server mode. It uses its own WireGuard
+interface, default `nixconnect0`, and its own UDP port, default `51821`, kept
+separate from the WireGuard page default `51820`. The overlay defaults to
+`10.250.0.0/24`. The reduced server web UI is served behind Caddy at
+`nixconnect.<server-hostname>.<top-level-domain>` with local PAM login on
+loopback port `8789`.
+
+Remote access requires forwarding the configured nix-connect server UDP port
+unless the server is reachable directly.
+
 ## Firewall
 
 The firewall page controls:
@@ -128,3 +140,5 @@ Service ports are derived from `ojuny.services`:
 | 9115 | blackbox exporter |
 | 9980 | Collabora Online |
 | 51820/UDP | WireGuard |
+| 51821/UDP | nix-connect server VPN |
+| 8789 | nix-connect server web UI (proxied through Caddy) |

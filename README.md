@@ -14,7 +14,8 @@ it.
 - `ojuny-cli` and `ojuny-patches-cli` installed system-wide.
 - Glance as the dashboard, with service links and health checks.
 - A web manual for this template plus the upstream Ojuny manual.
-- `nix-connect` for LAN device management, pairing and SSH access.
+- `nix-connect` for LAN device management, pairing and SSH access, with optional
+  server mode for private-VPN management of your own devices.
 - DNS through dnsmasq, always enabled.
 - Optional internal Pi-hole ad blocking.
 - Loopback LDAP bridge for service authentication from the Users page.
@@ -170,7 +171,7 @@ Implemented service pages are optional and off by default unless noted:
 - DNS is always enabled and always owns port 53.
 - The reverse proxy and loopback LDAP bridge are enabled by default. LDAP
   skips accounts with a locked password.
-- `nix-connect` is enabled by default.
+- `nix-connect` is enabled by default. Its server mode is optional and off by default; its VPN port defaults to 51821 so it does not collide with the WireGuard page default 51820.
 - Pi-hole is internal DNS; dnsmasq forwards to it when enabled.
 - No RAID/ZFS pool management.
 - No AdGuard Home provider.
