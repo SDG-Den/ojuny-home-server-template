@@ -21,6 +21,7 @@
       self.modules.nixos.system-manual
       self.modules.nixos.system-packages
       self.modules.nixos.system-nixconnect
+      self.modules.nixos.system-nixconnect-server
       self.modules.nixos.system-theme
       self.modules.nixos.system-services-registry
       self.modules.nixos.system-mounts
