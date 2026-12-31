@@ -84,11 +84,14 @@
           };
           web = {
             enable = server.web.enable;
-            listen = "127.0.0.1:${toString server.web.port}";
+            listen = "0.0.0.0:${toString server.web.port}";
             auth = "pam";
             pamService = config.services.nix-connect.pamService;
           };
         };
+
+        networking.firewall.interfaces.${config.ojuny.network.interface}.allowedTCPPorts =
+          lib.optional (server.enable && server.web.enable) server.web.port;
 
         ojuny.services.nixconnect = lib.mkIf (server.enable && server.web.enable) {
           enable = true;
