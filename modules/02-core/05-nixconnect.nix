@@ -43,7 +43,7 @@
         # @option widget = "spin"; label = "Discovery interval"; group = "Discovery"; min = 1; max = 3600; unit = "s";
         ojuny.nixconnect.discovery.interval = 60;
 
-        # @option widget = "switch"; label = "Remote sessions"; group = "Nix-connect"; advanced = true; description = "Enable remote in and screen casting with Sunshine and Moonlight. Sunshine starts only during a session.";
+        # @option widget = "switch"; label = "Remote sessions"; group = "Nix-connect"; advanced = true; description = "Allow other systems to remote into or cast to this device. Outbound remote-in and cast are always available.";
         ojuny.nixconnect.remote.enable = false;
 
         # @option widget = "switch"; label = "Remote clipboard"; group = "Nix-connect"; advanced = true; visibleWhen.path = "ojuny.nixconnect.remote.enable"; visibleWhen.equals = true; description = "Sync UTF-8 text between this device and the other end of a remote-in session.";
