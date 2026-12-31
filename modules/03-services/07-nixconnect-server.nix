@@ -13,7 +13,7 @@
   flake.modules.nixos.system-nixconnect-server =
     { ... }:
     {
-      imports = [ self.modules.nixos.system-nixconnect-backend ];
+      imports = [ self.modules.nixos.system-nixconnect-server-backend ];
 
       config = {
         # @option widget = "switch"; label = "Enable server mode"; group = "Server"; description = "Host the nix-connect private management VPN and server directory. Devices on the server LAN that accept the selected management key join automatically.";
