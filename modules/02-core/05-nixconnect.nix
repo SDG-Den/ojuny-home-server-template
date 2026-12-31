@@ -63,6 +63,7 @@
 
         services.nix-connect = {
           enable = config.ojuny.nixconnect.enable;
+          gui.enable = false;
           initialAccount = config.ojuny.primaryUser;
           infoPort = config.ojuny.nixconnect.infoPort;
           controlPort = config.ojuny.nixconnect.controlPort;
