@@ -34,6 +34,8 @@
         # @option widget = "text"; label = "Repository path"; group = "Paths"; advanced = true; description = "Absolute path, or a path relative to the primary user's home.";
         ojuny.repoPath = "repos/nix-flake";
 
+        ojuny.flakeUpstream = "https://github.com/ojuny-project/ojuny-home-server-template";
+
         # @option widget = "switch"; label = "Enable patches"; group = "Patches"; description = "Import patch- modules placed in the repository.";
         ojuny.patches = false;
 

@@ -132,6 +132,7 @@ def configure(args, root):
             "locale": args.locale,
             "keymap": args.keymap,
             "repo_path": args.clone_relative,
+            "upstream_url": args.upstream_url,
         },
         interactive=interactive,
         choice=args.select,
@@ -189,6 +190,11 @@ def main():
     parser.add_argument("--keymap", default=None)
     parser.add_argument("--state-version", default="26.11")
     parser.add_argument("--clone-relative", default="repos/nix-flake")
+    parser.add_argument(
+        "--upstream-url",
+        default=None,
+        help="Template upstream URL written to ojuny.flakeUpstream when a configuration module is created.",
+    )
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--select", default=None, help="explicit module file choice")

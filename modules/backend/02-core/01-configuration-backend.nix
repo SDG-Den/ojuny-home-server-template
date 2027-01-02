@@ -18,6 +18,12 @@
         description = "Path to the installed flake, relative to the primary user's home or absolute.";
       };
 
+      options.ojuny.flakeUpstream = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "Upstream repository URL declared by this template. Projected to /etc/ojuny/flake-upstream when non-empty; every template sets its own value in its generated configuration module.";
+      };
+
       options.ojuny.patches = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -36,6 +42,10 @@
         };
 
         environment.etc."ojuny/flake-path".text = repoPath;
+        environment.etc."ojuny/flake-upstream" = lib.mkIf (config.ojuny.flakeUpstream != "") {
+          text = config.ojuny.flakeUpstream + "\n";
+          mode = "0644";
+        };
         environment.etc."ojuny/flake-source".source = self.outPath;
       };
     };

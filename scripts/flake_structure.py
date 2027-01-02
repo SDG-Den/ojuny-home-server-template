@@ -285,6 +285,12 @@ def ensure_configuration(root, values, interactive=True, choice=None, fallback_r
             if repo_path
             else ""
         )
+        upstream_url = values.get("upstream_url")
+        upstream_line = (
+            "        ojuny.flakeUpstream = {};\n".format(json.dumps(upstream_url))
+            if upstream_url
+            else ""
+        )
         body = (
             "{{ self, ... }}:\n\n"
             "{{\n"
@@ -295,6 +301,7 @@ def ensure_configuration(root, values, interactive=True, choice=None, fallback_r
             "        networking.hostName = {hostname};\n"
             "        system.stateVersion = {state_version};\n"
             "{repo_line}"
+            "{upstream_line}"
             "      }};\n"
             "    }};\n"
             "}}\n"
@@ -302,6 +309,7 @@ def ensure_configuration(root, values, interactive=True, choice=None, fallback_r
             hostname=json.dumps(values["hostname"]),
             state_version=json.dumps(values["state_version"]),
             repo_line=repo_line,
+            upstream_line=upstream_line,
         )
         write_text(path, body)
     text = read_text(path)
@@ -316,6 +324,8 @@ def ensure_configuration(root, values, interactive=True, choice=None, fallback_r
             text = _assign(text, option, values[key])
     if values.get("repo_path"):
         text = _assign(text, "ojuny.repoPath", values["repo_path"], required=True)
+    if values.get("upstream_url"):
+        text = _assign(text, "ojuny.flakeUpstream", values["upstream_url"], required=True)
     write_text(path, text)
     return path
 
