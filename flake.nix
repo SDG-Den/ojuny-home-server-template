@@ -31,6 +31,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    vgit = {
+      url = "github:ojuny-project/vgit";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     ojuny-manual = {
       url = "github:ojuny-project/ojuny-manual";
       inputs.nixpkgs.follows = "nixpkgs";

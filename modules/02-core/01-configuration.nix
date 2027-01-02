@@ -7,7 +7,7 @@
   category = "02-Core";
 */
 
-{ self, ... }:
+{ self, inputs, ... }:
 
 {
   flake.modules.nixos.system-configuration =
@@ -16,9 +16,12 @@
       imports = [
         self.modules.nixos.system-configuration-backend
         self.modules.nixos.patches
+        inputs.vgit.nixosModules.default
       ];
 
       config = {
+        # @option widget = "switch"; label = "vgit"; group = "Git manager"; groupOrder = 55; order = 10; description = "Install vgit, the visual Git manager.";
+        services.vgit.enable = true;
         # @option widget = "text"; label = "Hostname"; group = "Identity";
         networking.hostName = "ojuny";
 
